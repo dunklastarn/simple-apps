@@ -59,7 +59,7 @@ A password-locked group of daily games with the same launcher layout:
 - **Words**: five-letter word in 6 guesses, with hard mode.
 - **Flag Tiles**: a hidden flag; each wrong guess flips a tile and gives distance/direction.
 - **Flag Colors**: unlimited guesses; each guess shows which parts share the same color in the same place, painting in the mystery flag.
-- **Elements**: guess the mystery chemical element in 8 tries (number, group, period, block, type, phase, mass), with a tappable periodic table.
+- **Elements**: Elementle-style: guess the element in 8 tries; symbol letters colored like Wordle, atomic number higher/lower, family match; periodic table fades ruled-out elements.
 - **Word Chain**: first and last word given; find the four linking words, where each pair makes a compound word or phrase.
 - **Quad Words**: four five-letter words at once in 9 guesses.
 - **Hive**: make words from 7 letters that always use the center letter; ranks up to Genius and Queen Bee.

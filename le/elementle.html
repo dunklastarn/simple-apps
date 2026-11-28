@@ -15,27 +15,25 @@
 <link rel="stylesheet" href="common.css">
 <script src="gate.js"></script>
 <style>
-.ehead, .erow { display: grid; grid-template-columns: 48px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,.75fr) minmax(0,1.7fr) minmax(0,1.05fr) minmax(0,1.15fr); gap: 3px; }
-.ehead { font-size: .58rem; font-weight: 700; color: var(--soft); text-transform: uppercase; letter-spacing: .03em; text-align: center; margin: 14px 0 5px; }
-.erows { display: flex; flex-direction: column; gap: 5px; }
-.erow > div {
-  min-height: 46px; border-radius: 9px; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  font-weight: 700; font-size: .8rem; text-align: center; line-height: 1.1; padding: 3px 2px; background: var(--card); border: 1px solid var(--edge);
-}
-.erow > div small { font-size: .62rem; font-weight: 600; opacity: .9; }
-.erow .sym { background: var(--ink); color: var(--bg); border: 0; font-size: 1.1rem; }
-.erow .sym small { font-size: .56rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.erow .g { background: var(--good); color: #fff; border-color: transparent; }
-.erow .y { background: var(--near); color: #fff; border-color: transparent; }
-.erow .x { background: var(--miss); color: #fff; border-color: transparent; }
-.erow .tiny { font-size: .62rem; line-height: 1.15; overflow-wrap: anywhere; }
-.erow > div { font-size: .76rem; }
-.erow.empty > div { background: transparent; }
-.erow.new > div:not(.sym) { animation: flipin .45s ease backwards; }
-.erow.new > div:nth-child(3) { animation-delay: .06s; } .erow.new > div:nth-child(4) { animation-delay: .12s; }
-.erow.new > div:nth-child(5) { animation-delay: .18s; } .erow.new > div:nth-child(6) { animation-delay: .24s; }
-.erow.new > div:nth-child(7) { animation-delay: .3s; } .erow.new > div:nth-child(8) { animation-delay: .36s; }
+.erows { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; }
+.erow { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 14px; background: var(--card); border: 1px solid var(--edge); min-height: 62px; }
+.erow.empty { background: transparent; }
+.erow .letters { display: flex; gap: 4px; flex: none; width: 92px; }
+.erow .lt { width: 44px; height: 44px; border-radius: 8px; display: grid; place-items: center; font-weight: 800; font-size: 1.35rem; color: #fff; background: var(--miss); }
+.erow .lt.g { background: var(--good); } .erow .lt.y { background: var(--near); }
+.erow.empty .lt { background: transparent; border: 2px solid var(--tile-edge); }
+.erow .info { flex: 1; min-width: 0; }
+.erow .nm { font-weight: 700; font-size: 1.02rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.erow .fam { display: inline-block; margin-top: 4px; font-size: .74rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--press); color: var(--soft); border: 1px solid var(--edge); }
+.erow .fam.g { background: var(--good); color: #fff; border-color: transparent; }
+.erow .num { flex: none; min-width: 64px; text-align: center; font-weight: 800; font-size: 1.15rem; padding: 8px 6px; border-radius: 10px; background: var(--press); border: 1px solid var(--edge); font-variant-numeric: tabular-nums; }
+.erow .num.g { background: var(--good); color: #fff; border-color: transparent; }
+.erow .num small { display: block; font-size: .62rem; color: var(--soft); font-weight: 700; letter-spacing: .04em; }
+.erow .num.g small { color: #fff; }
+.erow.new .lt, .erow.new .num, .erow.new .fam { animation: flipin .45s ease backwards; }
+.erow.new .lt:nth-child(2) { animation-delay: .1s; } .erow.new .num { animation-delay: .2s; } .erow.new .fam { animation-delay: .25s; }
 @keyframes flipin { from { transform: rotateX(90deg); } }
+.range { text-align: center; color: var(--soft); font-weight: 650; font-size: .88rem; margin-top: 10px; min-height: 1.3em; }
 .ptable { display: grid; grid-template-columns: repeat(18, 1fr); gap: 2px; margin-top: 18px; }
 .ptable div {
   aspect-ratio: 1; border-radius: 3px; display: flex; align-items: center; justify-content: center; font-size: clamp(.5rem, 2.3vw, .72rem);
@@ -43,8 +41,8 @@
 }
 .ptable div.gap { visibility: hidden; }
 .ptable div.g { background: var(--good); color: #fff; border-color: transparent; }
-.ptable div.y { background: var(--near); color: #fff; border-color: transparent; }
-.ptable div.x { background: var(--miss); color: #fff; border-color: transparent; opacity: .75; }
+.ptable div.x { background: var(--miss); color: #fff; border-color: transparent; }
+.ptable div.out { opacity: .28; }
 .ptable div.sel { outline: 2px solid var(--accent); outline-offset: 1px; }
 .ptable .frow { margin-top: 5px; }
 .legend { color: var(--soft); font-size: .78rem; text-align: center; margin-top: 8px; }
@@ -53,11 +51,11 @@
 <body class="game">
 <div class="main">
   <div id="inputSlot"></div>
-  <div class="ehead"><span>Element</span><span>No.</span><span>Group</span><span>Period</span><span>Block</span><span>Type</span><span>Phase</span><span>Mass</span></div>
   <div class="erows" id="rows"></div>
+  <div class="range" id="range"></div>
   <div id="end"></div>
   <div class="ptable" id="ptable"></div>
-  <div class="legend">Tap an element in the table to pick it.</div>
+  <div class="legend">Faded elements are ruled out by the atomic number clues. Tap one to pick it.</div>
 </div>
 <script src="data/elements.js"></script>
 <script src="common.js"></script>
@@ -69,9 +67,9 @@ LE.ready(function () {
 
   LE.shell({ game: GAME, title: 'Elements', help: help, stats: showStats });
   function help() {
-    LE.modal('How to play', '<p>Guess the mystery chemical element in ' + MAX + ' tries. Type a name or symbol, or tap the periodic table.</p>' +
-      '<p>Each guess is compared with the answer on atomic number, group, period, block, type, phase at room temperature and atomic mass.</p>' +
-      '<p><b style="color:var(--good)">Green</b> is a match. <b style="color:var(--near)">Yellow</b> is close (within 5 for number and mass, 2 groups, 1 period). Arrows show whether the answer is higher ↑ or lower ↓.</p>');
+    LE.modal('How to play', '<p>Guess the mystery element in ' + MAX + ' tries. Type its name or symbol, or tap it in the periodic table.</p>' +
+      '<p><b>Symbol letters</b> work like Words: <b style="color:var(--good)">green</b> is the right letter in the right place, <b style="color:var(--near)">yellow</b> is in the symbol but in the other place, gray is not in it.</p>' +
+      '<p>The <b>atomic number</b> arrow says whether the answer is higher ⬆ or lower ⬇. The <b>family</b> under the name turns green when it matches.</p>');
   }
   function showStats() {
     var m = LE.modal('Statistics', LE.statsHTML(GAME, MAX));
@@ -99,34 +97,40 @@ LE.ready(function () {
     return a.concat(b).slice(0, 8);
   }
 
-  // ---------- comparison ----------
-  var SHORT = { 'Alkali metal': 'Alkali metal', 'Alkaline earth': 'Alkaline earth', 'Transition metal': 'Transition', 'Post-transition': 'Post-transition',
-    'Metalloid': 'Metalloid', 'Nonmetal': 'Nonmetal', 'Halogen': 'Halogen', 'Noble gas': 'Noble gas', 'Lanthanide': 'Lanthanide', 'Actinide': 'Actinide' };
-  function arrow(t, g) { return t > g ? ' ↑' : t < g ? ' ↓' : ''; }
-  function cmp(g, t) {
-    var out = [];
-    out.push({ c: g.z === t.z ? 'g' : Math.abs(g.z - t.z) <= 5 ? 'y' : 'x', v: g.z + arrow(t.z, g.z) });
-    if (g.group && t.group) out.push({ c: g.group === t.group ? 'g' : Math.abs(g.group - t.group) <= 2 ? 'y' : 'x', v: g.group + arrow(t.group, g.group) });
-    else out.push({ c: g.group === t.group ? 'g' : 'x', v: g.group || 'f' });
-    out.push({ c: g.period === t.period ? 'g' : Math.abs(g.period - t.period) === 1 ? 'y' : 'x', v: g.period + arrow(t.period, g.period) });
-    out.push({ c: g.block === t.block ? 'g' : 'x', v: g.block });
-    out.push({ c: g.type === t.type ? 'g' : 'x', v: SHORT[g.type] || g.type, tiny: 1 });
-    out.push({ c: g.phase === t.phase ? 'g' : 'x', v: g.phase, tiny: 1 });
-    var gm = Math.round(g.mass), tm = Math.round(t.mass);
-    out.push({ c: gm === tm ? 'g' : Math.abs(g.mass - t.mass) <= 5 ? 'y' : 'x', v: (Number.isInteger(g.mass) && g.z >= 43 && (g.z === 43 || g.z === 61 || g.z >= 84) ? '[' + gm + ']' : gm) + arrow(t.mass, g.mass) });
-    return out;
+  // ---------- comparison (Elementle: symbol letters, atomic number arrow, family) ----------
+  function letters(g, t) {
+    var a = g.sym.toLowerCase(), b = t.sym.toLowerCase(), res = [], left = {};
+    for (var i = 0; i < a.length; i++) { if (a[i] === b[i]) res[i] = 'g'; else { res[i] = 'x'; } }
+    for (i = 0; i < b.length; i++) if (a[i] !== b[i]) left[b[i]] = (left[b[i]] || 0) + 1;
+    for (i = 0; i < a.length; i++) if (res[i] !== 'g' && left[a[i]]) { res[i] = 'y'; left[a[i]]--; }
+    return res;
+  }
+  function bounds() {
+    var lo = 1, hi = 118;
+    guesses.forEach(function (g) {
+      if (g.z < target.z) lo = Math.max(lo, g.z + 1);
+      else if (g.z > target.z) hi = Math.min(hi, g.z - 1);
+    });
+    return [lo, hi];
   }
   function row(g, animate) {
     var r = LE.el('div', 'erow' + (animate ? ' new' : ''));
-    var s = LE.el('div', 'sym' + (g.z === target.z ? ' g' : '')); s.innerHTML = LE.esc(g.sym) + '<small>' + LE.esc(g.name) + '</small>';
-    r.appendChild(s);
-    cmp(g, target).forEach(function (c) {
-      var d = LE.el('div', c.c + (c.tiny ? ' tiny' : '')); d.textContent = c.v; r.appendChild(d);
-    });
+    var L = LE.el('div', 'letters'), res = letters(g, target);
+    g.sym.split('').forEach(function (ch, i) { var t = LE.el('div', 'lt ' + res[i]); t.textContent = i ? ch : ch.toUpperCase(); L.appendChild(t); });
+    r.appendChild(L);
+    var info = LE.el('div', 'info');
+    var nm = LE.el('div', 'nm'); nm.textContent = g.name; info.appendChild(nm);
+    var fam = LE.el('div', 'fam' + (g.type === target.type ? ' g' : '')); fam.textContent = g.type; info.appendChild(fam);
+    r.appendChild(info);
+    var n = LE.el('div', 'num' + (g.z === target.z ? ' g' : ''));
+    n.innerHTML = '<small>NO.</small>' + g.z + (g.z < target.z ? ' ⬆' : g.z > target.z ? ' ⬇' : '');
+    r.appendChild(n);
     return r;
   }
   function emptyRow() {
-    var r = LE.el('div', 'erow empty'); for (var i = 0; i < 8; i++) r.appendChild(LE.el('div')); return r;
+    var r = LE.el('div', 'erow empty');
+    r.innerHTML = '<div class="letters"><div class="lt"></div><div class="lt"></div></div><div class="info"></div>';
+    return r;
   }
 
   // ---------- periodic table ----------
@@ -154,12 +158,17 @@ LE.ready(function () {
     btn.textContent = 'Guess ' + d._e.sym;
   });
   function paintTable() {
-    var best = {};
-    guesses.forEach(function (g) { var c = cmp(g, target)[0].c; best[g.z] = g.z === target.z ? 'g' : c === 'y' ? 'y' : 'x'; });
+    var used = {}; guesses.forEach(function (g) { used[g.z] = g.z === target.z ? 'g' : 'x'; });
+    var b = bounds();
     E.forEach(function (e) {
-      var d = cells[e.z]; d.className = (pos(e)[0] >= 8 ? 'frow ' : '') + (best[e.z] || '') + (sel === e ? ' sel' : '');
-      if (done && e.z === target.z) d.className += ' g';
+      var d = cells[e.z], c = (pos(e)[0] >= 8 ? 'frow ' : '') + (used[e.z] || '');
+      if (!used[e.z] && (e.z < b[0] || e.z > b[1])) c += ' out';
+      if (done && e.z === target.z) c = (pos(e)[0] >= 8 ? 'frow ' : '') + 'g';
+      if (sel === e) c += ' sel';
+      d.className = c;
     });
+    var rg = document.getElementById('range');
+    rg.textContent = done || !guesses.length ? '' : 'Atomic number is between ' + b[0] + ' and ' + b[1];
   }
 
   // ---------- input ----------
@@ -236,14 +245,17 @@ LE.ready(function () {
   function shareText() {
     var em = { g: '🟩', y: '🟨', x: '⬛' };
     return 'Elements ' + (LE.free ? '(free play)' : LE.today()) + ' ' + (won ? guesses.length : 'X') + '/' + MAX + '\n' +
-      guesses.map(function (g) { return cmp(g, target).map(function (c) { return em[c.c]; }).join(''); }).join('\n');
+      guesses.map(function (g) {
+        return letters(g, target).map(function (c) { return em[c]; }).join('') + (g.sym.length === 1 ? '⬜' : '') + ' ' +
+          (g.z === target.z ? '🎉' : g.z < target.z ? '⬆️' : '⬇️') + (g.type === target.type ? '🧪' : '');
+      }).join('\n');
   }
   function finish(popup) {
     box.style.display = 'none';
     paintTable();
     var t = target;
     endEl.innerHTML = '<div class="answer-banner" style="margin-top:12px">' + (won ? '🎉 ' : '') + 'It was <b>' + LE.esc(t.name) + '</b> (' + t.sym + ', ' + t.z + ')<div class="muted" style="font-weight:500;font-size:.88rem;margin-top:4px">' +
-      LE.esc(t.type) + ' · ' + (t.group ? 'group ' + t.group : 'f-block') + ', period ' + t.period + ' · ' + t.phase.toLowerCase() + ' at room temperature</div></div>';
+      LE.esc(t.type) + ' · atomic mass ' + t.mass + ' · ' + t.phase.toLowerCase() + ' at room temperature</div></div>';
     endEl.appendChild(LE.endActions(GAME, shareText, newGame));
     if (popup && !LE.free) setTimeout(showStats, 900);
   }

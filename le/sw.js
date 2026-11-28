@@ -3,7 +3,7 @@
  * show up on the next open; works offline from the cache. Flags cached as shown.
  * Bump CACHE to ship an update.
  */
-var CACHE = 'le-apps-v11';
+var CACHE = 'le-apps-v12';
 var FILES = ['./', './index.html', './globe.html', './outline.html', './words.html', './flaggle.html', './flagcolors.html', './flagmatch.html', './elementle.html', './chain.html', './quordle.html', './bee.html',
              './common.css', './common.js', './bonus.js', './gate.js', './update.js', './vendor-d3geo.js',
              './data/countries.js', './data/words.js', './data/elements.js', './data/chain.js', './data/bee.js', './manifest.webmanifest', './icon-192.png', './icon-512.png',

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Words · Le apps</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#f4f6f9" media="(prefers-color-scheme: light)">
@@ -58,6 +58,11 @@ html { overflow: hidden; height: 100%; }
   function setH() {
     var h = window.visualViewport ? Math.min(window.visualViewport.height, window.innerHeight) : window.innerHeight;
     document.body.style.height = h + 'px';
+    // If the page is drawn under the phone's system bars (full-screen app on some
+    // Android phones) keep the bottom row clear of the navigation bar.
+    var under = window.innerHeight >= screen.height - 2 && /Android/i.test(navigator.userAgent);
+    document.body.style.paddingBottom = under ? 'max(env(safe-area-inset-bottom, 0px), 48px)' : '';
+    document.body.style.paddingTop = under ? 'max(env(safe-area-inset-top, 0px), 28px)' : '';
   }
   setH();
   window.addEventListener('resize', setH);

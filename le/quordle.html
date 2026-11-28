@@ -15,7 +15,8 @@
 <link rel="stylesheet" href="common.css">
 <script src="gate.js"></script>
 <style>
-body.game { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; }
+body.game { display: flex; flex-direction: column; height: 100vh; height: 100svh; overflow: hidden; }
+html { overflow: hidden; height: 100%; }
 .main { flex: 1; display: flex; flex-direction: column; width: 100%; padding: 10px 8px 6px; min-height: 0; }
 .modebar { margin-bottom: 8px; }
 .boards-wrap { flex: 1 1 0; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
@@ -48,6 +49,21 @@ body.game { display: flex; flex-direction: column; height: 100vh; height: 100dvh
 </style>
 </head>
 <body class="game">
+<script>
+/* Lock the page to the real visible height (100dvh can be taller than the
+   visible area in installed apps on some Android phones). */
+(function () {
+  function setH() {
+    var h = window.visualViewport ? Math.min(window.visualViewport.height, window.innerHeight) : window.innerHeight;
+    document.body.style.height = h + 'px';
+  }
+  setH();
+  window.addEventListener('resize', setH);
+  window.addEventListener('orientationchange', function () { setTimeout(setH, 250); });
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', setH);
+  window.addEventListener('pageshow', setH);
+})();
+</script>
 <div class="main">
   <div class="boards-wrap" id="qwrap"><div class="boards" id="boards"></div></div>
   <div class="end" id="end" style="display:none"></div>

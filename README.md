@@ -27,7 +27,7 @@ and a shared `update.js`:
 
 - The app loads instantly from cache and quietly checks for a newer version in the
   background.
-- When a new version has downloaded, the app shows a small **Refresh** button. It
+- When a new version has downloaded, the app shows a small **Refresh** button. (The `le/` games load network-first instead, so they update on the next open.) It
   never reloads on its own, so it can't interrupt a running timer.
 - Tapping Refresh swaps in the new version in place. No reinstalling.
 

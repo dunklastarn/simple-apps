@@ -15,11 +15,11 @@
 <link rel="stylesheet" href="common.css">
 <script src="gate.js"></script>
 <style>
-body.game { display: flex; flex-direction: column; height: 100vh; height: 100svh; overflow: hidden; }
-html { overflow: hidden; height: 100%; }
-.main { flex: 1; display: flex; flex-direction: column; width: 100%; padding-bottom: 8px; min-height: 0; }
-.board-wrap { flex: 1 1 0; display: flex; align-items: center; justify-content: center; min-height: 0; overflow: hidden; }
-.board { display: grid; grid-template-rows: repeat(6, minmax(0, 1fr)); gap: 5px; width: min(100%, 300px); }
+.board-wrap { display: flex; justify-content: center; margin: 4px 0 12px; }
+/* Sized from the width and a conservative screen height, so the keyboard
+   always fits below it; the page can still scroll if a phone hides space. */
+.board { display: grid; grid-template-rows: repeat(6, minmax(0, 1fr)); gap: 5px;
+  width: min(100%, 330px, max(210px, calc((100svh - 350px) * 0.83))); aspect-ratio: 5 / 6; }
 .brow { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; min-height: 0; }
 .tile {
   border: 2px solid var(--tile-edge); display: flex; align-items: center; justify-content: center;
@@ -35,10 +35,10 @@ html { overflow: hidden; height: 100%; }
 .brow.shake { animation: shake .4s; }
 .brow.win .tile { animation: bounce .5s ease; }
 @keyframes bounce { 40% { transform: translateY(-14px); } 70% { transform: translateY(3px); } }
-.kb { display: flex; flex-direction: column; gap: 6px; padding: 8px 4px 2px; user-select: none; flex: none; }
+.kb { display: flex; flex-direction: column; gap: 6px; padding: 4px 0 72px; user-select: none; }
 .kr { display: flex; gap: 5px; justify-content: center; }
 .kr button {
-  flex: 1; max-width: 44px; height: clamp(40px, 6.6dvh, 56px); border: 0; border-radius: 6px; background: var(--key); color: var(--ink);
+  flex: 1; max-width: 44px; height: 54px; border: 0; border-radius: 6px; background: var(--key); color: var(--ink);
   font-weight: 700; font-size: 1.05rem; text-transform: uppercase; cursor: pointer; padding: 0; touch-action: manipulation;
 }
 .kr button.wide { max-width: 66px; flex: 1.5; font-size: .78rem; }
@@ -51,26 +51,6 @@ html { overflow: hidden; height: 100%; }
 </style>
 </head>
 <body class="game">
-<script>
-/* Lock the page to the real visible height (100dvh can be taller than the
-   visible area in installed apps on some Android phones). */
-(function () {
-  function setH() {
-    var h = window.visualViewport ? Math.min(window.visualViewport.height, window.innerHeight) : window.innerHeight;
-    document.body.style.height = h + 'px';
-    // If the page is drawn under the phone's system bars (full-screen app on some
-    // Android phones) keep the bottom row clear of the navigation bar.
-    var under = window.innerHeight >= screen.height - 2 && /Android/i.test(navigator.userAgent);
-    document.body.style.paddingBottom = under ? 'max(env(safe-area-inset-bottom, 0px), 48px)' : '';
-    document.body.style.paddingTop = under ? 'max(env(safe-area-inset-top, 0px), 28px)' : '';
-  }
-  setH();
-  window.addEventListener('resize', setH);
-  window.addEventListener('orientationchange', function () { setTimeout(setH, 250); });
-  if (window.visualViewport) window.visualViewport.addEventListener('resize', setH);
-  window.addEventListener('pageshow', setH);
-})();
-</script>
 <div class="main">
   <div class="board-wrap" id="bwrap"><div class="board" id="board"></div></div>
   <div id="end" class="end" style="display:none"></div>
@@ -87,20 +67,6 @@ LE.ready(function () {
 
   var answer, guesses, cur, done, won, hard = LE.get('words:hard', false);
 
-  // Size the board to the space left between the header and the keyboard,
-  // so the whole game always fits on screen (no scrolling, keyboard visible).
-  (function () {
-    var wrap = document.getElementById('bwrap'), el = document.getElementById('board');
-    function fit() {
-      var w = wrap.clientWidth, h = wrap.clientHeight;
-      if (!w || !h) return;
-      var bw = Math.min(w, h * 5 / 6, 360);
-      el.style.width = Math.floor(bw) + 'px'; el.style.height = Math.floor(bw / (5 / 6)) + 'px';
-    }
-    if (window.ResizeObserver) new ResizeObserver(fit).observe(wrap);
-    window.addEventListener('resize', fit);
-    fit();
-  })();
 
   var boardEl = document.getElementById('board'), kbEl = document.getElementById('kb'), endEl = document.getElementById('end');
 

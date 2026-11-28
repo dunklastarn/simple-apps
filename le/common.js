@@ -11,7 +11,7 @@
     { id: 'words',     name: 'Words',      file: 'words.html',     daily: true },
     { id: 'flaggle',   name: 'Flag Tiles', file: 'flaggle.html',   daily: true },
     { id: 'flagcolors', name: 'Flag Colors', file: 'flagcolors.html', daily: true },
-    { id: 'elementle', name: 'Elements',   file: 'elementle.html', daily: true },
+    { id: 'elementle', name: 'Elementle',   file: 'elementle.html', daily: true },
     { id: 'chain',     name: 'Word Chain', file: 'chain.html',     daily: true },
     { id: 'quordle',   name: 'Quad Words', file: 'quordle.html',   daily: true },
     { id: 'bee',       name: 'Hive',       file: 'bee.html',       daily: true },

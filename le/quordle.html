@@ -15,12 +15,11 @@
 <link rel="stylesheet" href="common.css">
 <script src="gate.js"></script>
 <style>
-body.game { display: flex; flex-direction: column; height: 100vh; height: 100svh; overflow: hidden; }
-html { overflow: hidden; height: 100%; }
-.main { flex: 1; display: flex; flex-direction: column; width: 100%; padding: 10px 8px 6px; min-height: 0; }
+.main { padding: 10px 8px 0; }
 .modebar { margin-bottom: 8px; }
-.boards-wrap { flex: 1 1 0; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-.boards { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; width: min(100%, 340px); }
+.boards-wrap { display: flex; justify-content: center; margin: 0 0 8px; }
+.boards { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 8px;
+  width: min(100%, 380px, max(200px, calc((100svh - 400px) * 0.56))); aspect-ratio: 10 / 17.5; }
 .board { display: grid; grid-template-rows: repeat(9, minmax(0, 1fr)); gap: 2px; padding: 3px; border-radius: 8px; border: 2px solid transparent; min-height: 0; }
 .board.solved { border-color: var(--good); }
 .board.failed { border-color: #d0453a; }
@@ -34,10 +33,10 @@ html { overflow: hidden; height: 100%; }
 .qt.g { background: var(--good); } .qt.y { background: var(--near); } .qt.x { background: var(--miss); }
 .qt.done { border: 0; }
 .qrow.shake { animation: shake .35s; }
-.kb { display: flex; flex-direction: column; gap: 5px; padding: 6px 0 2px; user-select: none; flex: none; }
+.kb { display: flex; flex-direction: column; gap: 5px; padding: 2px 0 72px; user-select: none; }
 .kr { display: flex; gap: 4px; justify-content: center; }
 .kr button {
-  flex: 1; max-width: 44px; height: clamp(38px, 6.2dvh, 52px); border: 0; border-radius: 6px; background: var(--key); color: var(--ink);
+  flex: 1; max-width: 44px; height: 50px; border: 0; border-radius: 6px; background: var(--key); color: var(--ink);
   font-weight: 800; font-size: 1rem; text-transform: uppercase; cursor: pointer; padding: 0; touch-action: manipulation; text-shadow: 0 0 3px rgba(0,0,0,.25);
 }
 .kr button.wide { max-width: 64px; flex: 1.5; font-size: .74rem; text-shadow: none; }
@@ -49,26 +48,6 @@ html { overflow: hidden; height: 100%; }
 </style>
 </head>
 <body class="game">
-<script>
-/* Lock the page to the real visible height (100dvh can be taller than the
-   visible area in installed apps on some Android phones). */
-(function () {
-  function setH() {
-    var h = window.visualViewport ? Math.min(window.visualViewport.height, window.innerHeight) : window.innerHeight;
-    document.body.style.height = h + 'px';
-    // If the page is drawn under the phone's system bars (full-screen app on some
-    // Android phones) keep the bottom row clear of the navigation bar.
-    var under = window.innerHeight >= screen.height - 2 && /Android/i.test(navigator.userAgent);
-    document.body.style.paddingBottom = under ? 'max(env(safe-area-inset-bottom, 0px), 48px)' : '';
-    document.body.style.paddingTop = under ? 'max(env(safe-area-inset-top, 0px), 28px)' : '';
-  }
-  setH();
-  window.addEventListener('resize', setH);
-  window.addEventListener('orientationchange', function () { setTimeout(setH, 250); });
-  if (window.visualViewport) window.visualViewport.addEventListener('resize', setH);
-  window.addEventListener('pageshow', setH);
-})();
-</script>
 <div class="main">
   <div class="boards-wrap" id="qwrap"><div class="boards" id="boards"></div></div>
   <div class="end" id="end" style="display:none"></div>
@@ -84,20 +63,6 @@ LE.ready(function () {
   WORD_ANSWERS.forEach(function (w) { VALID[w] = 1; });
   var answers, guesses, cur, done, won, solvedAt;
 
-  // Size the board to the space left between the header and the keyboard,
-  // so the whole game always fits on screen (no scrolling, keyboard visible).
-  (function () {
-    var wrap = document.getElementById('qwrap'), el = document.getElementById('boards');
-    function fit() {
-      var w = wrap.clientWidth, h = wrap.clientHeight;
-      if (!w || !h) return;
-      var bw = Math.min(w, h * 0.78, 380);
-      el.style.width = Math.floor(bw) + 'px'; el.style.height = Math.floor(Math.min(h, bw * 1.86)) + "px";
-    }
-    if (window.ResizeObserver) new ResizeObserver(fit).observe(wrap);
-    window.addEventListener('resize', fit);
-    fit();
-  })();
 
   var boardsEl = document.getElementById('boards'), kbEl = document.getElementById('kb'), endEl = document.getElementById('end');
 

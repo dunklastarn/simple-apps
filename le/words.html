@@ -15,15 +15,15 @@
 <link rel="stylesheet" href="common.css">
 <script src="gate.js"></script>
 <style>
-body.game { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+body.game { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; }
 .main { flex: 1; display: flex; flex-direction: column; width: 100%; padding-bottom: 8px; min-height: 0; }
-.board-wrap { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; }
-.board { display: grid; grid-template-rows: repeat(6, 1fr); gap: 5px; height: min(100%, 400px); aspect-ratio: 5 / 6; max-width: 100%; }
-.brow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.board-wrap { flex: 1 1 0; display: flex; align-items: center; justify-content: center; min-height: 0; overflow: hidden; }
+.board { display: grid; grid-template-rows: repeat(6, minmax(0, 1fr)); gap: 5px; width: min(100%, 300px); }
+.brow { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; min-height: 0; }
 .tile {
   border: 2px solid var(--tile-edge); display: flex; align-items: center; justify-content: center;
   font-size: clamp(1.4rem, 7vw, 2rem); font-weight: 800; text-transform: uppercase; user-select: none;
-  aspect-ratio: 1; border-radius: 4px;
+  border-radius: 4px; min-height: 0;
 }
 .tile.filled { border-color: var(--soft); animation: pop .1s; }
 .tile.g, .tile.y, .tile.x { color: #fff; border-color: transparent; }
@@ -34,10 +34,10 @@ body.game { display: flex; flex-direction: column; height: 100dvh; overflow: hid
 .brow.shake { animation: shake .4s; }
 .brow.win .tile { animation: bounce .5s ease; }
 @keyframes bounce { 40% { transform: translateY(-14px); } 70% { transform: translateY(3px); } }
-.kb { display: flex; flex-direction: column; gap: 7px; padding: 8px 4px 0; user-select: none; }
+.kb { display: flex; flex-direction: column; gap: 6px; padding: 8px 4px 2px; user-select: none; flex: none; }
 .kr { display: flex; gap: 5px; justify-content: center; }
 .kr button {
-  flex: 1; max-width: 44px; height: 56px; border: 0; border-radius: 6px; background: var(--key); color: var(--ink);
+  flex: 1; max-width: 44px; height: clamp(40px, 6.6dvh, 56px); border: 0; border-radius: 6px; background: var(--key); color: var(--ink);
   font-weight: 700; font-size: 1.05rem; text-transform: uppercase; cursor: pointer; padding: 0; touch-action: manipulation;
 }
 .kr button.wide { max-width: 66px; flex: 1.5; font-size: .78rem; }
@@ -51,7 +51,7 @@ body.game { display: flex; flex-direction: column; height: 100dvh; overflow: hid
 </head>
 <body class="game">
 <div class="main">
-  <div class="board-wrap"><div class="board" id="board"></div></div>
+  <div class="board-wrap" id="bwrap"><div class="board" id="board"></div></div>
   <div id="end" class="end" style="display:none"></div>
   <div class="kb" id="kb"></div>
 </div>
@@ -65,6 +65,22 @@ LE.ready(function () {
   WORD_ANSWERS.forEach(function (w) { VALID[w] = 1; });
 
   var answer, guesses, cur, done, won, hard = LE.get('words:hard', false);
+
+  // Size the board to the space left between the header and the keyboard,
+  // so the whole game always fits on screen (no scrolling, keyboard visible).
+  (function () {
+    var wrap = document.getElementById('bwrap'), el = document.getElementById('board');
+    function fit() {
+      var w = wrap.clientWidth, h = wrap.clientHeight;
+      if (!w || !h) return;
+      var bw = Math.min(w, h * 5 / 6, 360);
+      el.style.width = Math.floor(bw) + 'px'; el.style.height = Math.floor(bw / (5 / 6)) + 'px';
+    }
+    if (window.ResizeObserver) new ResizeObserver(fit).observe(wrap);
+    window.addEventListener('resize', fit);
+    fit();
+  })();
+
   var boardEl = document.getElementById('board'), kbEl = document.getElementById('kb'), endEl = document.getElementById('end');
 
   LE.shell({ game: GAME, title: 'Words', help: help, stats: showStats, settings: settings });

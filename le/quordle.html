@@ -15,28 +15,28 @@
 <link rel="stylesheet" href="common.css">
 <script src="gate.js"></script>
 <style>
-body.game { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+body.game { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; }
 .main { flex: 1; display: flex; flex-direction: column; width: 100%; padding: 10px 8px 6px; min-height: 0; }
 .modebar { margin-bottom: 8px; }
-.boards-wrap { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
-.boards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; height: 100%; max-height: 520px; aspect-ratio: 10 / 18.6; max-width: 100%; }
-.board { display: grid; grid-template-rows: repeat(9, 1fr); gap: 2px; padding: 3px; border-radius: 8px; border: 2px solid transparent; min-height: 0; }
+.boards-wrap { flex: 1 1 0; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.boards { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; width: min(100%, 340px); }
+.board { display: grid; grid-template-rows: repeat(9, minmax(0, 1fr)); gap: 2px; padding: 3px; border-radius: 8px; border: 2px solid transparent; min-height: 0; }
 .board.solved { border-color: var(--good); }
 .board.failed { border-color: #d0453a; }
-.qrow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; min-height: 0; }
+.qrow { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; min-height: 0; }
 .qt {
   border: 1.5px solid var(--tile-edge); border-radius: 3px; display: flex; align-items: center; justify-content: center;
-  font-weight: 800; font-size: clamp(.72rem, 3.4vw, 1.05rem); text-transform: uppercase; min-height: 0; aspect-ratio: 1; height: 100%; width: 100%;
+  font-weight: 800; font-size: clamp(.72rem, 3.4vw, 1.05rem); text-transform: uppercase; min-height: 0; min-width: 0;
 }
 .qt.cur { border-color: var(--soft); }
 .qt.g, .qt.y, .qt.x { color: #fff; border-color: transparent; }
 .qt.g { background: var(--good); } .qt.y { background: var(--near); } .qt.x { background: var(--miss); }
 .qt.done { border: 0; }
 .qrow.shake { animation: shake .35s; }
-.kb { display: flex; flex-direction: column; gap: 6px; padding: 8px 0 0; user-select: none; }
+.kb { display: flex; flex-direction: column; gap: 5px; padding: 6px 0 2px; user-select: none; flex: none; }
 .kr { display: flex; gap: 4px; justify-content: center; }
 .kr button {
-  flex: 1; max-width: 44px; height: 52px; border: 0; border-radius: 6px; background: var(--key); color: var(--ink);
+  flex: 1; max-width: 44px; height: clamp(38px, 6.2dvh, 52px); border: 0; border-radius: 6px; background: var(--key); color: var(--ink);
   font-weight: 800; font-size: 1rem; text-transform: uppercase; cursor: pointer; padding: 0; touch-action: manipulation; text-shadow: 0 0 3px rgba(0,0,0,.25);
 }
 .kr button.wide { max-width: 64px; flex: 1.5; font-size: .74rem; text-shadow: none; }
@@ -49,7 +49,7 @@ body.game { display: flex; flex-direction: column; height: 100dvh; overflow: hid
 </head>
 <body class="game">
 <div class="main">
-  <div class="boards-wrap"><div class="boards" id="boards"></div></div>
+  <div class="boards-wrap" id="qwrap"><div class="boards" id="boards"></div></div>
   <div class="end" id="end" style="display:none"></div>
   <div class="kb" id="kb"></div>
 </div>
@@ -62,6 +62,22 @@ LE.ready(function () {
   for (var i = 0; i < WORD_VALID.length; i += 5) VALID[WORD_VALID.substr(i, 5)] = 1;
   WORD_ANSWERS.forEach(function (w) { VALID[w] = 1; });
   var answers, guesses, cur, done, won, solvedAt;
+
+  // Size the board to the space left between the header and the keyboard,
+  // so the whole game always fits on screen (no scrolling, keyboard visible).
+  (function () {
+    var wrap = document.getElementById('qwrap'), el = document.getElementById('boards');
+    function fit() {
+      var w = wrap.clientWidth, h = wrap.clientHeight;
+      if (!w || !h) return;
+      var bw = Math.min(w, h * 0.78, 380);
+      el.style.width = Math.floor(bw) + 'px'; el.style.height = Math.floor(Math.min(h, bw * 1.86)) + "px";
+    }
+    if (window.ResizeObserver) new ResizeObserver(fit).observe(wrap);
+    window.addEventListener('resize', fit);
+    fit();
+  })();
+
   var boardsEl = document.getElementById('boards'), kbEl = document.getElementById('kb'), endEl = document.getElementById('end');
 
   LE.shell({ game: GAME, title: 'Quad Words', help: help, stats: showStats });

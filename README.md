@@ -61,7 +61,7 @@ A password-locked group of daily games with the same launcher layout:
 - **Flag Colors**: unlimited guesses; each guess shows which parts share the same color in the same place, painting in the mystery flag.
 - **Elementle**: clone of elementlegame.com: 8 tries; symbol letters colored like Wordle, atomic number ⬆⬇, family match; 4 hints; periodic table.
 - **Word Chain**: first and last word given; find the four linking words, where each pair makes a compound word or phrase.
-- **Quad Words**: four five-letter words at once in 9 guesses, typed with the phone keyboard; a letter strip shows per-board colors.
+- **Quad Words**: four five-letter words at once in 9 guesses; on-screen keys split into four colored corners (one per board).
 - **Hive**: make words from 7 letters that always use the center letter; ranks up to Genius and Queen Bee.
 - **Flag Match**: endless flag quiz (flag → country or country → flag) with streaks.
 

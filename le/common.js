@@ -446,6 +446,42 @@
     else location.replace(url.href);
   });
 
+  // On-screen keyboard shared by Words and Quad Words. Built once (keys are never
+  // re-created, so fast taps are never lost) and keys fire on touch-down like a
+  // phone keyboard, with a tiny vibration. onKey gets a letter, 'enter' or 'back'.
+  LE.keyboard = function (el, onKey) {
+    var keys = {};
+    ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'].forEach(function (r, ri) {
+      var row = LE.el('div', 'kr');
+      if (ri === 1) row.appendChild(LE.el('div', 'sp'));
+      if (ri === 2) { var e = LE.el('button', 'wide', 'Enter'); e.type = 'button'; e.dataset.k = 'enter'; row.appendChild(e); }
+      r.split('').forEach(function (ch) { var b = LE.el('button', '', ch); b.type = 'button'; b.dataset.k = ch; keys[ch] = b; row.appendChild(b); });
+      if (ri === 1) row.appendChild(LE.el('div', 'sp'));
+      if (ri === 2) { var d = LE.el('button', 'wide', '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21 5H9l-6 7 6 7h12z"/><path d="m12 9 6 6m0-6-6 6"/></svg>'); d.type = 'button'; d.dataset.k = 'back'; d.setAttribute('aria-label', 'Delete'); row.appendChild(d); }
+      el.appendChild(row);
+    });
+    var lastTouch = 0;
+    el.addEventListener('pointerdown', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      e.preventDefault(); lastTouch = Date.now();
+      b.classList.add('down'); setTimeout(function () { b.classList.remove('down'); }, 90);
+      try { navigator.vibrate && navigator.vibrate(8); } catch (x) {}
+      onKey(b.dataset.k);
+    });
+    el.addEventListener('click', function (e) { // keyboard / assistive activation only
+      if (Date.now() - lastTouch < 600) return;
+      var b = e.target.closest('button'); if (b) onKey(b.dataset.k);
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.modal-back')) return;
+      if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+      if (e.key === 'Enter') { e.preventDefault(); onKey('enter'); }
+      else if (e.key === 'Backspace') onKey('back');
+      else if (/^[a-zA-Z]$/.test(e.key)) onKey(e.key.toLowerCase());
+    });
+    return keys;
+  };
+
   // Run fn once unlocked (the gate hides the page until then).
   LE.ready = function (fn) {
     function go() { if (window.LE_UNLOCKED) fn(); else document.addEventListener('le-unlocked', fn, { once: true }); }

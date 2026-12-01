@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, interactive-widget=resizes-content">
 <title>Quad Words · Le apps</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#f4f6f9" media="(prefers-color-scheme: light)">
@@ -18,8 +18,16 @@
 .main { padding: 10px 8px 0; }
 .modebar { margin-bottom: 8px; }
 .boards-wrap { display: flex; justify-content: center; margin: 0 0 8px; }
-.boards { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 8px;
-  width: min(100%, 380px, max(200px, calc((100svh - 400px) * 0.56))); aspect-ratio: 10 / 17.5; }
+/* Fills the width; height follows the space left above the phone keyboard (--avail set from JS). */
+.boards { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 10px;
+  width: min(100%, 460px); height: clamp(250px, var(--avail, 560px), 760px); }
+.typebox { position: fixed; top: 0; left: 0; width: 1px; height: 1px; opacity: 0; font-size: 16px; border: 0; padding: 0; }
+.tap { display: none; width: 100%; margin: 0 0 8px; border: 1px dashed var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); border-radius: 12px; padding: 10px; font-weight: 700; cursor: pointer; }
+.tap.show { display: block; }
+.strip { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 3px; margin: 0 0 8px; }
+.strip span { height: 24px; border-radius: 4px; display: grid; place-items: center; font-weight: 800; font-size: .74rem; text-transform: uppercase; background: var(--key); color: var(--ink); }
+.strip span.lit { color: #fff; text-shadow: 0 0 3px rgba(0,0,0,.35); }
+.strip span.out { opacity: .3; }
 .board { display: grid; grid-template-rows: repeat(9, minmax(0, 1fr)); gap: 2px; padding: 3px; border-radius: 8px; border: 2px solid transparent; min-height: 0; }
 .board.solved { border-color: var(--good); }
 .board.failed { border-color: #d0453a; }
@@ -33,15 +41,6 @@
 .qt.g { background: var(--good); } .qt.y { background: var(--near); } .qt.x { background: var(--miss); }
 .qt.done { border: 0; }
 .qrow.shake { animation: shake .35s; }
-.kb { display: flex; flex-direction: column; gap: 5px; padding: 2px 0 72px; user-select: none; }
-.kr { display: flex; gap: 4px; justify-content: center; }
-.kr button {
-  flex: 1; max-width: 44px; height: 50px; border: 0; border-radius: 6px; background: var(--key); color: var(--ink);
-  font-weight: 800; font-size: 1rem; text-transform: uppercase; cursor: pointer; padding: 0; touch-action: manipulation; text-shadow: 0 0 3px rgba(0,0,0,.25);
-}
-.kr button.wide { max-width: 64px; flex: 1.5; font-size: .74rem; text-shadow: none; }
-.kr button.lit { color: #fff; }
-.kr .sp { flex: .5; max-width: 20px; }
 .end { text-align: center; padding-top: 4px; }
 .end .ans { font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
 .end .row-c { margin: 8px 0 2px; }
@@ -49,9 +48,12 @@
 </head>
 <body class="game">
 <div class="main">
+  <form id="typeform" autocomplete="off"><input id="typebox" class="typebox" type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" maxlength="12" aria-label="Type your guess"></form>
+  <button class="tap" id="tap" type="button">Tap to type ⌨</button>
+  <div class="strip" id="strip"></div>
   <div class="boards-wrap" id="qwrap"><div class="boards" id="boards"></div></div>
   <div class="end" id="end" style="display:none"></div>
-  <div class="kb" id="kb"></div>
+  <div style="height:40px"></div>
 </div>
 <script src="data/words.js"></script>
 <script src="common.js"></script>
@@ -64,13 +66,15 @@ LE.ready(function () {
   var answers, guesses, cur, done, won, solvedAt;
 
 
-  var boardsEl = document.getElementById('boards'), kbEl = document.getElementById('kb'), endEl = document.getElementById('end');
+  var boardsEl = document.getElementById('boards'), stripEl = document.getElementById('strip'), endEl = document.getElementById('end');
+  var tb = document.getElementById('typebox'), tapBtn = document.getElementById('tap');
 
   LE.shell({ game: GAME, title: 'Quad Words', help: help, stats: showStats });
   function help() {
     LE.modal('How to play', '<p>Solve <b>four</b> five-letter words at once in ' + MAX + ' guesses. Every guess goes into all four boards.</p>' +
       '<p>Colors work like Words: <b style="color:var(--good)">green</b> right spot, <b style="color:var(--near)">yellow</b> wrong spot, gray not in the word.</p>' +
-      '<p>Each key on the keyboard is split into four corners, one per board, so you can see how a letter did on each.</p>');
+      '<p>Type with your phone\'s keyboard (tap the boards to bring it up) and press Enter/Done to guess.</p>' +
+      '<p>The letter strip at the top is split into four corners, one per board, so you can see how each letter did on each board.</p>');
   }
   function showStats() {
     var m = LE.modal('Statistics', LE.statsHTML(GAME, MAX));
@@ -90,14 +94,14 @@ LE.ready(function () {
   }
   function newGame() {
     document.querySelectorAll('.modal-back').forEach(function (m) { m.remove(); });
-    if (LE.free) { answers = [0, 1, 2, 3].map(function () { return null; }); answers = []; while (answers.length < 4) { var w = LE.deckNext('quordle', WORD_ANSWERS); if (answers.indexOf(w) < 0) answers.push(w); } guesses = []; }
+    if (LE.free) { answers = []; while (answers.length < 4) { var w = LE.deckNext('quordle', WORD_ANSWERS); if (answers.indexOf(w) < 0) answers.push(w); } guesses = []; }
     else {
       answers = pickFour(LE.rng(LE.hash('le-quordle-' + LE.today())));
       var st = LE.dayState(GAME) || {}; guesses = st.guesses || [];
     }
     cur = '';
     evaluate();
-    endEl.style.display = 'none'; kbEl.style.display = '';
+    endEl.style.display = 'none'; tb.value = '';
     render();
     if (done) showEnd(false);
   }
@@ -125,7 +129,8 @@ LE.ready(function () {
       if (done && !solvedAt[b]) bd.title = a;
       boardsEl.appendChild(bd);
     });
-    buildKb();
+    buildStrip();
+    tapBtn.classList.toggle('show', !done && document.activeElement !== tb);
   }
   function keyColors() {
     var rank = { x: 1, y: 2, g: 3 };
@@ -139,45 +144,56 @@ LE.ready(function () {
       return ks;
     });
   }
-  function buildKb() {
+  function buildStrip() {
     var kc = keyColors(), css = getComputedStyle(document.documentElement);
     var col = { g: css.getPropertyValue('--good').trim(), y: css.getPropertyValue('--near').trim(), x: css.getPropertyValue('--miss').trim() };
     var keyBg = css.getPropertyValue('--key').trim();
-    kbEl.innerHTML = '';
-    ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'].forEach(function (r, ri) {
-      var row = LE.el('div', 'kr');
-      if (ri === 1) row.appendChild(LE.el('div', 'sp'));
-      if (ri === 2) { var e = LE.el('button', 'wide', 'Enter'); e.dataset.k = 'enter'; row.appendChild(e); }
-      r.split('').forEach(function (ch) {
-        var b = LE.el('button', '', ch); b.dataset.k = ch;
-        var q = kc.map(function (ks) { return ks && ks[ch] ? col[ks[ch]] : keyBg; });
-        var any = kc.some(function (ks) { return ks && ks[ch]; });
-        var allGray = kc.every(function (ks) { return !ks || ks[ch] === 'x'; }) && kc.some(function (ks) { return ks; });
-        if (allGray) { b.style.opacity = '.35'; }
-        if (any) {
-          b.classList.add('lit');
-          b.style.background = 'linear-gradient(to right,' + q[0] + ' 50%,' + q[1] + ' 50%) top/100% 50% no-repeat,linear-gradient(to right,' + q[2] + ' 50%,' + q[3] + ' 50%) bottom/100% 50% no-repeat';
-        }
-        row.appendChild(b);
-      });
-      if (ri === 1) row.appendChild(LE.el('div', 'sp'));
-      if (ri === 2) { var d = LE.el('button', 'wide', '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21 5H9l-6 7 6 7h12z"/><path d="m12 9 6 6m0-6-6 6"/></svg>'); d.dataset.k = 'back'; d.setAttribute('aria-label', 'Delete'); row.appendChild(d); }
-      kbEl.appendChild(row);
+    stripEl.innerHTML = '';
+    'abcdefghijklmnopqrstuvwxyz'.split('').forEach(function (ch) {
+      var sp = LE.el('span', '', ch);
+      var q = kc.map(function (ks) { return ks && ks[ch] ? col[ks[ch]] : keyBg; });
+      var any = kc.some(function (ks) { return ks && ks[ch]; });
+      var allGray = kc.every(function (ks) { return !ks || ks[ch] === 'x'; }) && kc.some(function (ks) { return ks; });
+      if (allGray) sp.classList.add('out');
+      else if (any) {
+        sp.classList.add('lit');
+        sp.style.background = 'linear-gradient(to right,' + q[0] + ' 50%,' + q[1] + ' 50%) top/100% 50% no-repeat,linear-gradient(to right,' + q[2] + ' 50%,' + q[3] + ' 50%) bottom/100% 50% no-repeat';
+      }
+      stripEl.appendChild(sp);
     });
   }
-  kbEl.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) key(b.dataset.k); });
-  document.addEventListener('keydown', function (e) {
-    if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.modal-back')) return;
-    if (e.key === 'Enter') key('enter'); else if (e.key === 'Backspace') key('back');
-    else if (/^[a-zA-Z]$/.test(e.key)) key(e.key.toLowerCase());
+  // ---- typing with the phone's own keyboard (a hidden text box) ----
+  function focusTyping() { if (!done) { tb.focus({ preventScroll: true }); tapBtn.classList.remove('show'); } }
+  boardsEl.addEventListener('click', focusTyping);
+  stripEl.addEventListener('click', focusTyping);
+  tapBtn.addEventListener('click', focusTyping);
+  tb.addEventListener('focus', function () { tapBtn.classList.remove('show'); });
+  tb.addEventListener('blur', function () { setTimeout(function () { if (!done && document.activeElement !== tb) tapBtn.classList.add('show'); }, 150); });
+  tb.addEventListener('input', function () {
+    if (done) { tb.value = ''; return; }
+    var v = tb.value.toLowerCase().replace(/[^a-z]/g, '').slice(0, 5);
+    if (tb.value !== v) tb.value = v;
+    cur = v; render();
   });
-  function key(k) {
-    if (done) return;
-    if (k === 'back') cur = cur.slice(0, -1);
-    else if (k === 'enter') return submit();
-    else if (cur.length < 5) cur += k;
-    render();
+  document.getElementById('typeform').addEventListener('submit', function (e) { e.preventDefault(); if (!done) submit(); });
+  tb.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); if (!done) submit(); } });
+  // desktop: typing anywhere goes to the box
+  document.addEventListener('keydown', function (e) {
+    if (document.activeElement === tb || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.modal-back')) return;
+    if (/^[a-zA-Z]$/.test(e.key) || e.key === 'Backspace' || e.key === 'Enter') { focusTyping(); }
+  });
+  // keep the boards in the space above the keyboard
+  function fit() {
+    var vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    var top = boardsEl.getBoundingClientRect().top + window.scrollY;
+    var avail = Math.floor(vh - top - 12);
+    document.documentElement.style.setProperty('--avail', avail + 'px');
   }
+  window.addEventListener('resize', fit);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', function () { fit(); window.scrollTo(0, 0); });
+  setTimeout(fit, 0);
+  if (!/Android|iPhone|iPad/i.test(navigator.userAgent)) setTimeout(focusTyping, 300);
+
   function shake(msg) {
     LE.toast(msg);
     boardsEl.querySelectorAll('.board').forEach(function (bd, b) {
@@ -189,7 +205,7 @@ LE.ready(function () {
   function submit() {
     if (cur.length < 5) return shake('Not enough letters');
     if (!VALID[cur]) return shake('Not in word list');
-    guesses.push(cur); cur = '';
+    guesses.push(cur); cur = ''; tb.value = '';
     evaluate();
     if (!LE.free) LE.saveDay(GAME, { guesses: guesses, done: done, won: won, n: guesses.length });
     render();
@@ -205,7 +221,7 @@ LE.ready(function () {
     return 'Quad Words ' + (LE.free ? '(free play)' : LE.today()) + '\n' + c[0] + c[1] + '\n' + c[2] + c[3];
   }
   function showEnd(popup) {
-    kbEl.style.display = 'none'; endEl.style.display = '';
+    tb.blur(); tapBtn.classList.remove('show'); endEl.style.display = '';
     endEl.innerHTML = '<div class="muted">' + (won ? 'Solved all four in ' + guesses.length + '/' + MAX : 'The words were') + '</div>' +
       '<div class="ans">' + answers.map(function (a, b) { return '<span style="color:' + (solvedAt[b] ? 'var(--good)' : '#d0453a') + '">' + a + '</span>'; }).join(' · ') + '</div>';
     endEl.appendChild(LE.endActions(GAME, shareText, newGame));

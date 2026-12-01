@@ -4,7 +4,7 @@
  */
 window.ELEMENTS = (function () {
   var T = {
-    AM: 'Alkali metal', AE: 'Alkaline earth', TM: 'Transition metal', PT: 'Post-transition', ML: 'Metalloid',
+    AM: 'Alkali metal', AE: 'Alkaline earth metal', TM: 'Transition metal', PT: 'Metal', ML: 'Metalloid',
     NM: 'Nonmetal', HA: 'Halogen', NG: 'Noble gas', LA: 'Lanthanide', AC: 'Actinide'
   };
   var raw = [

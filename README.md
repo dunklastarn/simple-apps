@@ -11,7 +11,7 @@ Live site: `https://dunklastarn.github.io/simple-apps/`
 | App | Folder | Notes |
 | --- | --- | --- |
 | Interval Timer | `interval-timer/` | Custom work/rest intervals. Runs accurately with the screen off. |
-| Core Trainer | `core-trainer/` | Guided core workouts with animated figures. Runs with the screen off. |
+| Core Trainer | `core-trainer/` | Guided core workouts with animated figures. One-sided moves come as left/right pairs. Runs with the screen off. |
 | Water Sort | `water-sort/` | Color-sorting puzzle. Progress export/import via the ⋯ menu. |
 | Le apps | `le/` | Password-locked games page: nine daily games with free play, plus endless Flag Match. |
 
@@ -59,9 +59,9 @@ A password-locked group of daily games with the same launcher layout:
 - **Words**: five-letter word in 6 guesses, with hard mode.
 - **Flag Tiles**: a hidden flag; each wrong guess flips a tile and gives distance/direction.
 - **Flag Colors**: unlimited guesses; each guess shows which parts share the same color in the same place, painting in the mystery flag.
-- **Elementle**: guess the element by its full name in 6 tries; letters colored like Wordle, plus period (⬆⬇) and group (⬅➡) arrows.
+- **Elementle**: clone of elementlegame.com: 8 tries; symbol letters colored like Wordle, atomic number ⬆⬇, family match; 4 hints; periodic table.
 - **Word Chain**: first and last word given; find the four linking words, where each pair makes a compound word or phrase.
-- **Quad Words**: four five-letter words at once in 9 guesses.
+- **Quad Words**: four five-letter words at once in 9 guesses, typed with the phone keyboard; a letter strip shows per-board colors.
 - **Hive**: make words from 7 letters that always use the center letter; ranks up to Genius and Queen Bee.
 - **Flag Match**: endless flag quiz (flag → country or country → flag) with streaks.
 

@@ -15,58 +15,71 @@
 <link rel="stylesheet" href="common.css">
 <script src="gate.js"></script>
 <style>
-.left { text-align: center; color: var(--soft); font-weight: 650; font-size: .92rem; margin: 10px 0 0; }
-.erows { display: flex; flex-direction: column; gap: 7px; margin-top: 14px; }
-.erow { display: flex; align-items: center; gap: 8px; }
-.erow .word { flex: 1; min-width: 0; max-width: 440px; display: grid; grid-template-columns: repeat(var(--cols, 9), minmax(0, 1fr)); gap: 3px; }
-.erow .lt {
-  min-width: 0; aspect-ratio: 1; border-radius: 4px; display: grid; place-items: center;
-  font-weight: 800; font-size: clamp(.7rem, 3.4vw, 1.05rem); text-transform: uppercase; color: #fff; background: var(--miss);
+.ebar { display: flex; gap: 8px; margin: 12px 0 0; }
+.bulb { flex: none; width: 48px; border-radius: 13px; border: 1px solid var(--edge); background: var(--card); cursor: pointer; display: grid; place-items: center; position: relative; }
+.bulb svg { width: 24px; height: 24px; }
+.bulb b { position: absolute; top: -6px; right: -6px; background: var(--near); color: #fff; font-size: .7rem; min-width: 18px; height: 18px; border-radius: 9px; display: grid; place-items: center; }
+.bulb:disabled { opacity: .4; }
+.left { display: flex; justify-content: space-between; color: var(--soft); font-weight: 650; font-size: .9rem; margin: 12px 2px 0; }
+.hints { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.hints span { background: color-mix(in srgb, var(--near) 18%, var(--card)); border: 1px solid color-mix(in srgb, var(--near) 50%, transparent); border-radius: 999px; padding: 5px 11px; font-size: .86rem; font-weight: 650; }
+.cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+.card {
+  position: relative; aspect-ratio: .82; border-radius: 12px; background: var(--card); border: 1px solid var(--edge); box-shadow: var(--shadow);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 18px 4px 6px; overflow: hidden;
 }
-.erow .lt.g { background: var(--good); } .erow .lt.y { background: var(--near); }
-.erow.empty .lt { background: transparent; border: 2px solid var(--tile-edge); }
-.erow .hint { flex: none; display: flex; gap: 4px; }
-.erow .hint span {
-  width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; font-size: 1.05rem; font-weight: 800;
-  background: var(--card); border: 1px solid var(--edge);
-}
-.erow .hint span.ok { background: var(--good); color: #fff; border-color: transparent; font-size: .9rem; }
-.erow.new .lt { animation: flipin .4s ease backwards; }
-@keyframes flipin { from { transform: rotateX(90deg); } }
-.legend { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; color: var(--soft); font-size: .82rem; margin-top: 16px; }
-.legend i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; }
-.alpha { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin-top: 16px; }
-.alpha span { width: 26px; height: 30px; border-radius: 5px; display: grid; place-items: center; font-weight: 800; font-size: .8rem; background: var(--key); color: var(--ink); text-transform: uppercase; }
-.alpha span.g { background: var(--good); color: #fff; } .alpha span.y { background: var(--near); color: #fff; } .alpha span.x { background: var(--miss); color: #fff; opacity: .55; }
+.card.empty { background: transparent; box-shadow: none; border: 2px dashed var(--edge); }
+.card .no { position: absolute; top: 5px; left: 7px; font-size: .78rem; font-weight: 800; font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 2px; }
+.card .no i { font-style: normal; font-size: .85rem; }
+.card .sym { display: flex; gap: 2px; font-size: clamp(1.5rem, 8vw, 2.1rem); font-weight: 800; line-height: 1; }
+.card .sym span { display: inline-grid; place-items: center; min-width: .95em; padding: 3px 3px; border-radius: 6px; color: #fff; background: var(--miss); }
+.card .sym span.g { background: var(--good); } .card .sym span.y { background: var(--near); }
+.card .nm { font-size: .7rem; font-weight: 650; margin-top: 6px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card .fam { font-size: .58rem; font-weight: 700; margin-top: 4px; padding: 2px 6px; border-radius: 8px; background: var(--press); color: var(--soft); max-width: 100%; text-align: center; line-height: 1.15; }
+.card .fam.g { background: var(--good); color: #fff; }
+.card.win { border: 2px solid var(--good); }
+.card.new { animation: pop .35s ease; }
+@keyframes pop { from { transform: scale(.85); opacity: 0; } }
+.give { text-align: center; margin-top: 14px; }
+.give button { background: none; border: 0; color: var(--soft); text-decoration: underline; font-weight: 600; cursor: pointer; font-size: .9rem; }
+.pt { display: grid; grid-template-columns: repeat(18, minmax(0, 1fr)); gap: 2px; }
+.pt div { aspect-ratio: 1; border-radius: 3px; display: grid; place-items: center; font-size: clamp(.45rem, 2.1vw, .7rem); font-weight: 800; cursor: pointer; color: #111; }
+.pt div.gap { visibility: hidden; }
+.pt div.f8 { margin-top: 6px; }
+.pt div.used { outline: 2px solid var(--ink); outline-offset: -2px; }
+.pinfo { margin-top: 12px; min-height: 4.2em; font-size: .9rem; line-height: 1.5; }
+.plegend { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 10px; font-size: .74rem; color: var(--soft); }
+.plegend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
 </style>
 </head>
 <body class="game">
 <div class="main">
-  <div id="inputSlot"></div>
-  <div class="left" id="left"></div>
-  <div class="erows" id="rows"></div>
+  <div class="ebar"><div id="inputSlot" style="flex:1;min-width:0"></div><button class="bulb" id="bulb" aria-label="Hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3z"/></svg><b id="hintN">4</b></button></div>
+  <div class="left"><span id="left"></span><span id="tableLink" style="color:var(--accent);cursor:pointer">Periodic table</span></div>
+  <div class="hints" id="hints"></div>
+  <div class="cards" id="cards"></div>
+  <div class="give" id="giveRow"><button id="giveup">Give up</button></div>
   <div id="end"></div>
-  <div class="alpha" id="alpha"></div>
-  <div class="legend">
-    <span><i style="background:var(--good)"></i>Right letter, right spot</span>
-    <span><i style="background:var(--near)"></i>Right letter, wrong spot</span>
-    <span>⬆ ⬇ answer is in an earlier / later period</span>
-    <span>⬅ ➡ answer is in an earlier / later group</span>
-  </div>
 </div>
 <script src="data/elements.js"></script>
 <script src="common.js"></script>
 <script>
 LE.ready(function () {
-  var GAME = 'elementle', MAX = 6, E = ELEMENTS;
-  var target, guesses, done, won, box, input, sug;
-  var rowsEl = document.getElementById('rows'), endEl = document.getElementById('end');
+  var GAME = 'elementle', MAX = 8, E = ELEMENTS;
+  var FAM = {
+    'Nonmetal': '#8fd18a', 'Noble gas': '#c6a6f2', 'Alkali metal': '#f6a46b', 'Alkaline earth metal': '#f7d36b', 'Metalloid': '#7fd1c7',
+    'Halogen': '#f39bc1', 'Metal': '#a9c1d9', 'Transition metal': '#f1b8a8', 'Lanthanide': '#c9e08a', 'Actinide': '#e6b0d9'
+  };
+  var target, guesses, hintsUsed, done, won, box, input, sug;
+  var cardsEl = document.getElementById('cards'), endEl = document.getElementById('end');
 
   LE.shell({ game: GAME, title: 'Elementle', help: help, stats: showStats });
   function help() {
-    LE.modal('How to play', '<p>Guess the secret element in <b>6 tries</b>. Type the <b>full element name</b> (e.g. Hydrogen, not H).</p>' +
-      '<p>The letters of your guess are colored against the answer\'s name: <b style="color:var(--good)">green</b> is the right letter in the right spot, <b style="color:var(--near)">yellow</b> is in the name but in another spot, gray is not in it.</p>' +
-      '<p>⬆ / ⬇ means the answer is in an earlier / later <b>period</b> (row). ⬅ / ➡ means it is in an earlier / later <b>group</b> (column). ✓ means it matches.</p>');
+    LE.modal('How to play', '<p>Guess the mystery element in <b>8 tries</b>. Any of the 118 elements can be the answer. Type a name or a symbol (e.g. Fe for iron). You can\'t use the same element twice.</p>' +
+      '<p>Each guess shows a card. The <b>number in the corner</b> is the element\'s atomic number, with an arrow: ⬆ means the answer\'s number is higher, ⬇ means lower.</p>' +
+      '<p>The big <b>symbol</b> works like a word puzzle: a <b style="color:var(--good)">green</b> letter is in the answer\'s symbol in the same position, a <b style="color:var(--near)">yellow</b> one is in the answer\'s symbol in another position.</p>' +
+      '<p>The <b>family</b> under the name turns green when it matches.</p>' +
+      '<p>The 💡 gives up to four hints, one per press: period, group (or f-block), atomic mass, and the first letter of the name. Hints don\'t use up guesses.</p>');
   }
   function showStats() {
     var m = LE.modal('Statistics', LE.statsHTML(GAME, MAX));
@@ -74,77 +87,61 @@ LE.ready(function () {
   }
 
   function key(s) { return (s || '').toLowerCase().replace(/[^a-z]/g, ''); }
-  function nameOf(e) { return key(e.name); }
   function find(text) {
-    var n = key(text); if (!n) return null;
-    for (var i = 0; i < E.length; i++) if (nameOf(E[i]) === n || E[i].alt.some(function (a) { return key(a) === n; })) return E[i];
+    var n = key(text);
+    if (!n) return null;
+    for (var i = 0; i < E.length; i++) if (E[i].sym.toLowerCase() === n) return E[i];
+    for (i = 0; i < E.length; i++) if (key(E[i].name) === n || E[i].alt.some(function (a) { return key(a) === n; })) return E[i];
     return null;
   }
-  // f-block elements sit under group 3 for the group arrows
-  function grp(e) { return e.group || 3; }
+  function used(e) { return guesses.some(function (g) { return g.z === e.z; }); }
 
-  function score(g, t) {
-    var a = nameOf(g), b = nameOf(t), res = [], left = {};
+  function letters(g, t) {
+    var a = g.sym.toLowerCase(), b = t.sym.toLowerCase(), res = [], left = {};
     for (var i = 0; i < a.length; i++) res[i] = a[i] === b[i] ? 'g' : 'x';
     for (i = 0; i < b.length; i++) if (a[i] !== b[i]) left[b[i]] = (left[b[i]] || 0) + 1;
     for (i = 0; i < a.length; i++) if (res[i] !== 'g' && left[a[i]]) { res[i] = 'y'; left[a[i]]--; }
     return res;
   }
-  function arrows(g, t) {
-    var p = t.period < g.period ? '⬆' : t.period > g.period ? '⬇' : '✓';
-    var q = grp(t) < grp(g) ? '⬅' : grp(t) > grp(g) ? '➡' : '✓';
-    return [p, q];
+  function card(g, animate) {
+    var c = LE.el('div', 'card' + (g.z === target.z ? ' win' : '') + (animate ? ' new' : ''));
+    var ar = g.z < target.z ? '⬆' : g.z > target.z ? '⬇' : '✓';
+    var res = letters(g, target);
+    c.innerHTML = '<div class="no">' + g.z + '<i>' + ar + '</i></div>' +
+      '<div class="sym">' + g.sym.split('').map(function (ch, i) { return '<span class="' + res[i] + '">' + ch + '</span>'; }).join('') + '</div>' +
+      '<div class="nm"></div><div class="fam' + (g.type === target.type ? ' g' : '') + '"></div>';
+    c.querySelector('.nm').textContent = g.name;
+    c.querySelector('.fam').textContent = g.type;
+    return c;
   }
-  function row(g, animate) {
-    var r = LE.el('div', 'erow' + (animate ? ' new' : ''));
-    var w = LE.el('div', 'word'), res = score(g, target), n = nameOf(g);
-    for (var i = 0; i < n.length; i++) {
-      var t = LE.el('div', 'lt ' + res[i]); t.textContent = n[i];
-      if (animate) t.style.animationDelay = (i * 0.05) + 's';
-      w.appendChild(t);
-    }
-    r.appendChild(w);
-    var h = LE.el('div', 'hint'), ar = arrows(g, target);
-    ar.forEach(function (x, k) { var s = LE.el('span', x === '✓' ? 'ok' : ''); s.textContent = x; s.title = k ? 'Group' : 'Period'; h.appendChild(s); });
-    r.appendChild(h);
-    return r;
-  }
-  function emptyRow() {
-    var r = LE.el('div', 'erow empty'), w = LE.el('div', 'word');
-    for (var i = 0; i < cols(); i++) w.appendChild(LE.el('div', 'lt'));
-    r.appendChild(w);
-    var h = LE.el('div', 'hint'); h.innerHTML = '<span style="visibility:hidden"></span><span style="visibility:hidden"></span>'; r.appendChild(h);
-    return r;
-  }
-  function paintAlpha() {
-    var st = {}, rank = { x: 1, y: 2, g: 3 };
-    guesses.forEach(function (g) {
-      var res = score(g, target), n = nameOf(g);
-      for (var i = 0; i < n.length; i++) if (!st[n[i]] || rank[res[i]] > rank[st[n[i]]]) st[n[i]] = res[i];
-    });
-    document.getElementById('alpha').innerHTML = 'abcdefghijklmnopqrstuvwxyz'.split('').map(function (c) {
-      return '<span class="' + (st[c] || '') + '">' + c + '</span>';
-    }).join('');
+  function hintList() {
+    var t = target;
+    return ['Period ' + t.period, t.group ? 'Group ' + t.group : 'f-block', 'Atomic mass ≈ ' + Math.round(t.mass), 'Starts with ' + t.name[0]].slice(0, hintsUsed);
   }
 
   function buildInput() {
     var slot = document.getElementById('inputSlot'); slot.innerHTML = '';
     box = LE.el('div', 'guess-box');
-    box.innerHTML = '<input type="text" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="go" placeholder="Full element name, e.g. Hydrogen"><div class="suggest down"></div><button class="btn" type="button">Guess</button>';
+    box.style.margin = '0';
+    box.innerHTML = '<input type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="Element name or symbol"><div class="suggest down"></div><button class="btn" type="button">Guess</button>';
     slot.appendChild(box);
     input = box.querySelector('input'); sug = box.querySelector('.suggest');
     var items = [], sel = -1;
     function render() {
       var n = key(input.value); items = [];
-      if (n.length >= 2) {
-        var used = {}; guesses.forEach(function (g) { used[g.z] = 1; });
-        E.forEach(function (e) { if (!used[e.z] && (nameOf(e).indexOf(n) === 0 || e.alt.some(function (a) { return key(a).indexOf(n) === 0; }))) items.push(e); });
-        items = items.slice(0, 6);
+      if (n) {
+        var exact = [], starts = [];
+        E.forEach(function (e) {
+          if (used(e)) return;
+          if (e.sym.toLowerCase() === n) exact.push(e);
+          else if (key(e.name).indexOf(n) === 0 || e.alt.some(function (a) { return key(a).indexOf(n) === 0; })) starts.push(e);
+        });
+        items = exact.concat(starts).slice(0, 6);
       }
       sel = items.length ? 0 : -1;
       sug.innerHTML = '';
       items.forEach(function (e, i) {
-        var d = LE.el('div', i === sel ? 'on' : ''); d.textContent = e.name;
+        var d = LE.el('div', i === sel ? 'on' : ''); d.innerHTML = '<b>' + LE.esc(e.sym) + '</b> &nbsp;' + LE.esc(e.name);
         d.addEventListener('mousedown', function (ev) { ev.preventDefault(); pick(e); });
         sug.appendChild(d);
       });
@@ -153,10 +150,9 @@ LE.ready(function () {
     function pick(e) { input.value = ''; items = []; sel = -1; sug.innerHTML = ''; sug.style.display = 'none'; guess(e); }
     function submit() {
       if (!input.value.trim()) return;
-      var e = find(input.value);
-      if (!e && sel >= 0 && items[sel]) e = items[sel];
-      if (!e) { LE.toast('Type a full element name'); return; }
-      if (guesses.some(function (g) { return g.z === e.z; })) { LE.toast('Already guessed'); return; }
+      var e = find(input.value) || (sel >= 0 ? items[sel] : null);
+      if (!e) { LE.toast('Not an element'); return; }
+      if (used(e)) { LE.toast('Already guessed'); return; }
       pick(e);
     }
     input.addEventListener('input', render);
@@ -171,56 +167,98 @@ LE.ready(function () {
     box.querySelector('button').addEventListener('click', submit);
   }
 
+  function save() {
+    if (!LE.free) LE.saveDay(GAME, { v: 3, guesses: guesses.map(function (g) { return g.z; }), hints: hintsUsed, done: done, won: won, n: guesses.length });
+  }
   function newGame() {
     document.querySelectorAll('.modal-back').forEach(function (m) { m.remove(); });
-    if (LE.free) { target = E[LE.deckNext('elementle', E.map(function (e) { return e.z; })) - 1]; guesses = []; done = won = false; }
+    guesses = []; hintsUsed = 0; done = won = false;
+    if (LE.free) { target = E[LE.deckNext('elementle', E.map(function (e) { return e.z; })) - 1]; }
     else {
       var order = LE.shuffle(E.map(function (e) { return e.z; }), LE.rng(LE.hash('le-elementle')));
       target = E[order[((LE.dayIndex() % order.length) + order.length) % order.length] - 1];
-      var st = LE.dayState(GAME) || {};
-      guesses = (st.guesses || []).map(function (z) { return E[z - 1]; });
-      done = !!st.done; won = !!st.won;
-      if (guesses.length > MAX) { guesses = []; done = won = false; } // older 8-try save
+      var st = LE.dayState(GAME);
+      if (st && st.v === 3) { // ignore saves from earlier versions of this game
+        guesses = st.guesses.map(function (z) { return E[z - 1]; }); hintsUsed = st.hints || 0; done = !!st.done; won = !!st.won;
+      }
     }
     buildInput();
     endEl.innerHTML = '';
+    document.getElementById('giveRow').style.display = '';
     render(false);
     if (done) finish(false);
   }
-  // Columns grow to fit the longest name guessed so far, so tiles stay as big as possible.
-  function cols() { return Math.max(9, guesses.reduce(function (m, g) { return Math.max(m, nameOf(g).length); }, 0)); }
   function render(animateLast) {
-    rowsEl.innerHTML = '';
-    rowsEl.style.setProperty('--cols', cols());
-    guesses.forEach(function (g, i) { rowsEl.appendChild(row(g, animateLast && i === guesses.length - 1)); });
-    for (var i = guesses.length; i < MAX; i++) rowsEl.appendChild(emptyRow());
-    document.getElementById('left').textContent = done ? '' : 'Attempts left: ' + (MAX - guesses.length);
-    paintAlpha();
+    cardsEl.innerHTML = '';
+    guesses.forEach(function (g, i) { cardsEl.appendChild(card(g, animateLast && i === guesses.length - 1)); });
+    for (var i = guesses.length; i < MAX; i++) cardsEl.appendChild(LE.el('div', 'card empty'));
+    document.getElementById('left').textContent = done ? '' : 'Guesses left: ' + (MAX - guesses.length);
+    document.getElementById('hints').innerHTML = hintList().map(function (h) { return '<span>💡 ' + LE.esc(h) + '</span>'; }).join('');
+    document.getElementById('hintN').textContent = 4 - hintsUsed;
+    document.getElementById('bulb').disabled = done || hintsUsed >= 4;
   }
   function guess(e) {
     if (done) return;
     guesses.push(e);
     won = e.z === target.z; done = won || guesses.length >= MAX;
-    if (!LE.free) LE.saveDay(GAME, { guesses: guesses.map(function (g) { return g.z; }), done: done, won: won, n: guesses.length });
-    render(true);
+    save(); render(true);
     if (done) {
       if (!LE.free) LE.record(GAME, won, guesses.length);
-      LE.toast(won ? 'Correct!' : target.name, 2200);
+      LE.toast(won ? 'You found it!' : 'It was ' + target.name, 2200);
       setTimeout(function () { finish(true); }, 600);
     }
   }
+  document.getElementById('bulb').onclick = function () {
+    if (done || hintsUsed >= 4) return;
+    hintsUsed++; save(); render(false);
+  };
+  document.getElementById('giveup').onclick = function () {
+    if (done) return;
+    done = true; won = false; save();
+    if (!LE.free) LE.record(GAME, false, guesses.length);
+    render(false); finish(true);
+  };
+  document.getElementById('tableLink').onclick = showTable;
+
+  function showTable() {
+    var grid = {};
+    E.forEach(function (e) {
+      var r = e.period, c = e.group;
+      if (!c) { r = e.period + 2; c = 3 + e.z - (e.period === 6 ? 57 : 89); }
+      grid[r + ':' + c] = e;
+    });
+    var html = '<div class="pt">';
+    for (var r = 1; r <= 9; r++) for (var c = 1; c <= 18; c++) {
+      var e = grid[r + ':' + c];
+      if (!e) { html += '<div class="gap' + (r >= 8 ? ' f8' : '') + '"></div>'; continue; }
+      html += '<div data-z="' + e.z + '" class="' + (r >= 8 ? 'f8 ' : '') + (used(e) ? 'used' : '') + '" style="background:' + FAM[e.type] + '">' + e.sym + '</div>';
+    }
+    html += '</div><div class="pinfo" id="pinfo">Tap an element to see its details.</div><div class="plegend">' +
+      Object.keys(FAM).map(function (f) { return '<span><i style="background:' + FAM[f] + '"></i>' + f + '</span>'; }).join('') + '</div>';
+    var m = LE.modal('Periodic table', html);
+    m.body.querySelector('.pt').addEventListener('click', function (ev) {
+      var d = ev.target.closest('[data-z]'); if (!d) return;
+      var e = E[+d.dataset.z - 1];
+      m.body.querySelector('#pinfo').innerHTML = '<b>' + LE.esc(e.name) + ' (' + e.sym + ')</b><br>Atomic number ' + e.z + ' · atomic mass ' + e.mass +
+        '<br>Period ' + e.period + ' · ' + (e.group ? 'group ' + e.group : 'f-block') + ' · ' + LE.esc(e.type);
+    });
+  }
+
   function shareText() {
     var em = { g: '🟩', y: '🟨', x: '⬛' };
-    return 'Elementle ' + (LE.free ? '(free play)' : LE.today()) + ' ' + (won ? guesses.length : 'X') + '/' + MAX + '\n' +
+    return 'Elementle ' + (LE.free ? '(free play)' : LE.today()) + ' ' + (won ? guesses.length : 'X') + '/' + MAX + (hintsUsed ? ' · ' + hintsUsed + ' hint' + (hintsUsed > 1 ? 's' : '') : '') + '\n' +
       guesses.map(function (g) {
-        return score(g, target).map(function (c) { return em[c]; }).join('') + ' ' + arrows(g, target).join('');
+        return letters(g, target).map(function (c) { return em[c]; }).join('') + ' ' +
+          (g.z === target.z ? '🎉' : g.z < target.z ? '⬆️' : '⬇️') + (g.type === target.type ? ' 🟢' : '');
       }).join('\n');
   }
   function finish(popup) {
     box.style.display = 'none';
+    document.getElementById('giveRow').style.display = 'none';
+    document.getElementById('bulb').disabled = true;
     var t = target;
-    endEl.innerHTML = '<div class="answer-banner" style="margin-top:12px">' + (won ? '🎉 ' : '') + 'The element was <b>' + LE.esc(t.name) + '</b> (' + t.sym + ', ' + t.z + ')' +
-      '<div class="muted" style="font-weight:500;font-size:.88rem;margin-top:4px">' + LE.esc(t.type) + ' · period ' + t.period + ', ' + (t.group ? 'group ' + t.group : 'f-block') + '</div></div>';
+    endEl.innerHTML = '<div class="answer-banner" style="margin-top:14px">' + (won ? '🎉 ' : '') + 'The element was <b>' + LE.esc(t.name) + '</b> (' + t.sym + ', ' + t.z + ')' +
+      '<div class="muted" style="font-weight:500;font-size:.88rem;margin-top:4px">' + LE.esc(t.type) + ' · period ' + t.period + ' · ' + (t.group ? 'group ' + t.group : 'f-block') + ' · mass ' + t.mass + '</div></div>';
     endEl.appendChild(LE.endActions(GAME, shareText, newGame));
     if (popup && !LE.free) setTimeout(showStats, 900);
   }

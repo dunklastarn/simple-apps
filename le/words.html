@@ -138,6 +138,7 @@ LE.ready(function () {
     var ks = keyStates();
     Object.keys(keyEls).forEach(function (ch) { keyEls[ch].className = ks[ch] || ''; });
   }
+  var busy = false;
   function key(k) {
     if (done || busy) return;
     var row = boardEl.children[guesses.length];

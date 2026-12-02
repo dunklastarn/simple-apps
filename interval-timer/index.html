@@ -38,7 +38,8 @@ button.lk{background:transparent;color:#0a84ff;padding:8px;font-size:14px}
 </style></head><body><div class="app">
 
 <div id="list"><h1>Interval Timer</h1><div id="timers"></div>
-<button class="pri full" onclick="edit(null)">+ New timer</button></div>
+<button class="pri full" onclick="edit(null)">+ New timer</button>
+<div class="card" style="margin-top:14px"><label style="display:flex;align-items:center;gap:12px;margin:0;color:inherit;font-size:16px"><span style="flex:1"><b>Screen-off mode</b><span class="sub" style="display:block;margin-top:3px;font-size:13px">Only if beeps stop with the screen locked. Keeps the timer going in your pocket, but other audio plays quieter while it runs.</span></span><input type="checkbox" id="holdFocus" class="cb" style="width:22px;height:22px"></label></div></div>
 
 <div id="editor" class="hidden"><h1 id="edTitle">New timer</h1>
 <label>Timer name</label><input id="tName" placeholder="e.g. Tabata">
@@ -55,6 +56,7 @@ button.lk{background:transparent;color:#0a84ff;padding:8px;font-size:14px}
 
 </div>
 <script src="bgtimer.js"></script>
+<script>document.addEventListener('DOMContentLoaded',function(){var h=document.getElementById('holdFocus');if(!h)return;h.checked=localStorage.getItem('it:holdFocus')==='1';h.onchange=function(){localStorage.setItem('it:holdFocus',h.checked?'1':'0')}});</script>
 <script>
 const colors=['#0a84ff','#30d158','#ff9f0a','#bf5af2','#ff375f','#64d2ff'];
 let timers=JSON.parse(localStorage.getItem('itimers')||'[]'),editIdx=null,timer=null,audio=null,wl=null,dispIv=null,lastIdx=-1;
@@ -110,7 +112,7 @@ function releaseWake(){try{wl&&wl.release&&wl.release()}catch(e){}wl=null}
 function startDisplay(){stopDisplay();dispIv=setInterval(render,120)}
 function stopDisplay(){if(dispIv)clearInterval(dispIv);dispIv=null}
 function start(i){const t=timers[i];
-  audio=audio||BGTimer.createAudio({title:t.name||'Interval Timer'});audio.ensure();audio.keepAlive();
+  audio=audio||BGTimer.createAudio({title:t.name||'Interval Timer',holdFocus:()=>localStorage.getItem('it:holdFocus')==='1'});audio.ensure();audio.keepAlive();
   try{speechSynthesis.speak(new SpeechSynthesisUtterance(''))}catch(e){}
   timer=BGTimer(buildPhases(t),{countdown:3});timer.meta={name:t.name,reps:t.reps};timer.start();
   lastIdx=-1;show('run');requestWake();

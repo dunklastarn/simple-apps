@@ -12,9 +12,11 @@
  *  2. Every beep for the whole remaining workout is scheduled up front on the Web
  *     Audio timeline (createAudio below). The audio thread renders those cues even
  *     while the main thread is frozen, so they fire at the right moments with the
- *     screen off. navigator.audioSession='playback' (iOS 16.4+) keeps the audio
- *     session alive when locked and ignores the mute switch; a silent looping source
- *     keeps the context from suspending.
+ *     screen off. A near-silent Web Audio loop keeps the context from suspending.
+ *     Web Audio mixes with other apps' audio, so music keeps playing at full volume.
+ *     Optional "screen-off mode" (palette.holdFocus) also loops a silent <audio>
+ *     element with a media session, which Android won't freeze with the screen
+ *     locked, but Android then lowers other apps' audio for the whole workout.
  *
  * The timer core (BGTimer) is pure and DOM-free so it can be unit-tested with a fake
  * clock. The audio scheduler (BGTimer.createAudio) is browser-only.
@@ -145,11 +147,13 @@
         try { silentUrl = URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); } catch (e) { silentUrl = null; }
         return silentUrl;
       }
-      // Keep the backgrounded tab (and its scheduled beeps + spoken name) alive with the
-      // screen off by playing a looping silent <audio> element with a media session — the
-      // one thing Android Chrome will not freeze. This necessarily holds audio focus, so
-      // other apps' audio is dimmed WHILE the workout runs; release() frees it the instant
-      // the workout stops, so music recovers immediately then (not only when force-closed).
+      // Keep the audio clock running. By default only Web Audio is used: it does not
+      // take audio focus, so other apps' music is not lowered (spoken cues duck it
+      // briefly while they speak, then it comes back). With holdFocus on, a looping
+      // silent <audio> element + media session is added as well: Android won't freeze
+      // that with the screen locked, but it holds audio focus and keeps music lowered
+      // until release().
+      function holding() { return typeof palette.holdFocus === 'function' ? !!palette.holdFocus() : !!palette.holdFocus; }
       function keepAlive() {
         ensure();
         if (ac && !silent) {
@@ -159,6 +163,11 @@
             var g = ac.createGain(); g.gain.value = 0.0001;
             silent.connect(g).connect(ac.destination); silent.start();
           } catch (e) { silent = null; }
+        }
+        if (!holding()) { // no media element: drop any focus we were holding
+          if (mediaEl) { try { mediaEl.pause(); } catch (e) {} }
+          try { if (navigator.mediaSession) navigator.mediaSession.playbackState = 'none'; } catch (e) {}
+          return;
         }
         try {
           if (!mediaEl) {

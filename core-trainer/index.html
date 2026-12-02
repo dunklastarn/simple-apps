@@ -27,6 +27,7 @@ button{border:none;border-radius:10px;padding:13px 16px;font-size:16px;font-weig
 <div class="card grid"><div><label>Minutes</label><input id="mins" type="number" min="1" value="15"></div>
 <div><label>Work (s)</label><input id="work" type="number" min="5" value="50"></div>
 <div><label>Rest (s)</label><input id="rest" type="number" min="0" value="10"></div></div>
+<div class="card"><label style="display:flex;align-items:center;gap:12px;margin:0;color:inherit;font-size:16px"><span style="flex:1"><b>Screen-off mode</b><span class="sub" style="display:block;margin-top:3px;font-size:13px">Only if beeps stop with the screen locked. Keeps the timer going in your pocket, but other audio plays quieter during the workout.</span></span><input type="checkbox" id="holdFocus" style="width:22px;height:22px;accent-color:#0a84ff"></label></div>
 <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b>Your workout</b><span class="sub" id="sum"></span></div><div id="plan"></div></div>
 <button class="full" onclick="gen()">↻ Shuffle exercises</button>
 <button class="pri full" onclick="start()">Start</button></div>
@@ -35,6 +36,7 @@ button{border:none;border-radius:10px;padding:13px 16px;font-size:16px;font-weig
 <div class="ctrl"><button id="pBtn" onclick="pause()">Pause</button><button onclick="skip()">Skip</button><button onclick="stop()">Stop</button></div></div>
 </div>
 <script src="bgtimer.js"></script>
+<script>document.addEventListener('DOMContentLoaded',function(){var h=document.getElementById('holdFocus');if(!h)return;h.checked=localStorage.getItem('ct:holdFocus')==='1';h.onchange=function(){localStorage.setItem('ct:holdFocus',h.checked?'1':'0')}});</script>
 <script>
 const HP=[190,90,90,12,12],FP=[190,90,180,12,12];
 // [name, poseA, poseB, seconds per cycle, alternating limbs]  pose=[torso,upperArm,forearm,thigh,shin] angles in deg
@@ -118,7 +120,7 @@ function stopDisplay(){if(dispIv)clearInterval(dispIv);dispIv=null}
 function anim(){if(timer&&!timer.done&&curPhase){const e=EX[curPhase.ex];if(!timer.paused&&curPhase.kind!=='rest')animAt+=1/60;const p=(1-Math.cos(2*Math.PI*animAt/e[3]))/2;drawFig(e,curPhase.kind==='rest'?0:p,curCx)}raf=requestAnimationFrame(anim)}
 function show(r){$('setup').classList.toggle('hidden',r);$('run').classList.toggle('hidden',!r)}
 function start(){const v=vals();if(!plan.length)gen();
-  audio=audio||BGTimer.createAudio({title:'Core Trainer'});audio.ensure();audio.keepAlive();
+  audio=audio||BGTimer.createAudio({title:'Core Trainer',holdFocus:()=>localStorage.getItem('ct:holdFocus')==='1'});audio.ensure();audio.keepAlive();
   try{speechSynthesis.speak(new SpeechSynthesisUtterance(''))}catch(e){}
   timer=BGTimer(buildPhases(v),{countdown:3});timer.start();lastIdx=-1;curPhase=null;
   show(true);requestWake();audio.schedule(timer.cues(Date.now()));

@@ -85,9 +85,9 @@ Element data and Word Chain links (`le/data/elements.js`, `le/data/chain.js`) ar
 
 ### Timer audio and other apps
 
-Core Trainer and Interval Timer schedule their beeps on Web Audio, which mixes with
-other apps, so your music keeps playing at full volume (spoken exercise names dip it
-only while they speak). If beeps ever stop with the screen locked, turn on
-**Screen-off mode** in the app: it also loops a silent media track that Android won't
-pause, but Android then lowers other audio for the whole workout.
-
+Core Trainer and Interval Timer play their beeps with Web Audio and start a short silent
+clip just before each beep, so your phone dips other audio for that moment only. Spoken
+exercise names dip it while they speak. Music is back at full volume the rest of the time.
+If beeps ever stop with the screen locked, turn on **Screen-off mode** in the app: it also
+loops a silent media track that Android won't pause, but Android then lowers other audio
+for the whole workout.

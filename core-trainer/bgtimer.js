@@ -13,7 +13,8 @@
  *     Audio timeline (createAudio below). The audio thread renders those cues even
  *     while the main thread is frozen, so they fire at the right moments with the
  *     screen off. A near-silent Web Audio loop keeps the context from suspending.
- *     Web Audio mixes with other apps' audio, so music keeps playing at full volume.
+ *     Web Audio mixes with other apps' audio; a short silent clip started just before
+ *     each beep makes Android dip other audio for that moment only.
  *     Optional "screen-off mode" (palette.holdFocus) also loops a silent <audio>
  *     element with a media session, which Android won't freeze with the screen
  *     locked, but Android then lowers other apps' audio for the whole workout.
@@ -127,6 +128,7 @@
       palette = palette || {};
       var AC = window.AudioContext || window.webkitAudioContext;
       var ac = null, silent = null, scheduled = [], mediaEl = null, silentUrl = null;
+      var duckEl = null, duckUrl = null, duckTimers = [];
 
       function ensure() {
         if (!AC) return null;
@@ -147,6 +149,42 @@
         try { silentUrl = URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); } catch (e) { silentUrl = null; }
         return silentUrl;
       }
+      // A 1.6 s silent clip. Android treats short media as a brief interruption and lowers
+      // other apps' audio only while it plays, so starting it just before each beep dips
+      // the music for that moment and lets it come straight back.
+      function duckWav() {
+        if (duckUrl) return duckUrl;
+        var sr = 8000, n = Math.round(sr * 1.6), b = new ArrayBuffer(44 + n), v = new DataView(b);
+        function w(o, s) { for (var i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); }
+        w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVE'); w(12, 'fmt ');
+        v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+        v.setUint32(24, sr, true); v.setUint32(28, sr, true); v.setUint16(32, 1, true);
+        v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true);
+        for (var i = 0; i < n; i++) v.setUint8(44 + i, 128);
+        try { duckUrl = URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); } catch (e) { duckUrl = null; }
+        return duckUrl;
+      }
+      function duckNow() {
+        if (holding()) return; // screen-off mode already keeps music lowered
+        try {
+          if (!duckEl) { var u = duckWav(); if (!u) return; duckEl = new Audio(u); duckEl.loop = false; try { duckEl.setAttribute('playsinline', ''); } catch (e) {} }
+          duckEl.currentTime = 0; // restarting keeps one continuous dip across the 3-2-1 countdown
+          var pr = duckEl.play(); if (pr && pr.catch) pr.catch(function () {});
+        } catch (e) {}
+      }
+      function clearDucks() { for (var i = 0; i < duckTimers.length; i++) clearTimeout(duckTimers[i]); duckTimers = []; }
+      // Dip other audio around each beep. Uses main-thread timers, so it works while the
+      // page is awake; if the phone freezes the page, the beeps still play (undipped).
+      function planDucks(cues) {
+        clearDucks();
+        var now = Date.now();
+        for (var i = 0; i < cues.length; i++) {
+          var lead = cues[i].at - now - 300;
+          if (lead < -200 || lead > 6 * 3600e3) continue;
+          duckTimers.push(setTimeout(duckNow, Math.max(0, lead)));
+        }
+      }
+
       // Keep the audio clock running. By default only Web Audio is used: it does not
       // take audio focus, so other apps' music is not lowered (spoken cues duck it
       // briefly while they speak, then it comes back). With holdFocus on, a looping
@@ -183,6 +221,7 @@
         } catch (e) {}
       }
       function clear() {
+        clearDucks();
         for (var i = 0; i < scheduled.length; i++) {
           try { scheduled[i].stop(); } catch (e) {}
           try { scheduled[i].disconnect(); } catch (e) {}
@@ -207,6 +246,7 @@
       function schedule(cues) {
         ensure(); if (!ac) return;
         clear();
+        planDucks(cues);
         var now = Date.now(), base = ac.currentTime;
         for (var i = 0; i < cues.length; i++) {
           var c = cues[i], at = base + (c.at - now) / 1000;
@@ -225,6 +265,7 @@
         clear();
         if (silent) { try { silent.stop(); } catch (e) {} try { silent.disconnect(); } catch (e) {} silent = null; }
         if (mediaEl) { try { mediaEl.pause(); } catch (e) {} }
+        if (duckEl) { try { duckEl.pause(); } catch (e) {} }
         try { if (navigator.mediaSession) navigator.mediaSession.playbackState = 'none'; } catch (e) {}
         if (ac && ac.state === 'running') { try { ac.suspend(); } catch (e) {} }
       }

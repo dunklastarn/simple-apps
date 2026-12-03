@@ -149,12 +149,15 @@
         try { silentUrl = URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); } catch (e) { silentUrl = null; }
         return silentUrl;
       }
-      // A 1.6 s silent clip. Android treats short media as a brief interruption and lowers
+      // Dips ease in and out: the music starts lowering LEAD ms before a sound and stays
+      // down about TAIL ms after it, so cues don't slam the volume.
+      var LEAD = 600, TAIL = 800, CLIP = 1.7;
+      // A 1.7 s silent clip. Android treats short media as a brief interruption and lowers
       // other apps' audio only while it plays, so starting it just before each beep dips
       // the music for that moment and lets it come straight back.
       function duckWav() {
         if (duckUrl) return duckUrl;
-        var sr = 8000, n = Math.round(sr * 1.6), b = new ArrayBuffer(44 + n), v = new DataView(b);
+        var sr = 8000, n = Math.round(sr * CLIP), b = new ArrayBuffer(44 + n), v = new DataView(b);
         function w(o, s) { for (var i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); }
         w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVE'); w(12, 'fmt ');
         v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
@@ -168,8 +171,41 @@
         if (holding()) return; // screen-off mode already keeps music lowered
         try {
           if (!duckEl) { var u = duckWav(); if (!u) return; duckEl = new Audio(u); duckEl.loop = false; try { duckEl.setAttribute('playsinline', ''); } catch (e) {} }
+          if (duckEl.loop) return; // a voice dip is already holding the music down
           duckEl.currentTime = 0; // restarting keeps one continuous dip across the 3-2-1 countdown
           var pr = duckEl.play(); if (pr && pr.catch) pr.catch(function () {});
+        } catch (e) {}
+      }
+      // Speak with the same gentle dip: lower first, talk, then let the music back up a
+      // moment after the voice ends.
+      var speakTimer = null, speakSafety = null;
+      function speak(text, rate) {
+        var synth = window.speechSynthesis;
+        if (!synth) return;
+        try { synth.cancel(); } catch (e) {}
+        clearTimeout(speakTimer); clearTimeout(speakSafety);
+        function talk() {
+          try {
+            var u = new SpeechSynthesisUtterance(text);
+            if (rate) u.rate = rate;
+            u.onend = u.onerror = function () { endDip(); };
+            synth.speak(u); synth.resume();
+          } catch (e) { endDip(); }
+        }
+        if (holding()) { talk(); return; }
+        try {
+          if (!duckEl) { var url = duckWav(); if (url) { duckEl = new Audio(url); try { duckEl.setAttribute('playsinline', ''); } catch (e) {} } }
+          if (duckEl) { duckEl.loop = true; duckEl.currentTime = 0; var pr = duckEl.play(); if (pr && pr.catch) pr.catch(function () {}); }
+        } catch (e) {}
+        speakTimer = setTimeout(talk, LEAD - 150);
+        speakSafety = setTimeout(endDip, 10000); // never hold the dip if the voice never reports back
+      }
+      function endDip() {
+        clearTimeout(speakSafety);
+        if (!duckEl || !duckEl.loop) return;
+        try {
+          duckEl.loop = false; // let the clip run out: music comes back ~TAIL ms later
+          if (isFinite(duckEl.duration)) duckEl.currentTime = Math.max(0, duckEl.duration - TAIL / 1000);
         } catch (e) {}
       }
       function clearDucks() { for (var i = 0; i < duckTimers.length; i++) clearTimeout(duckTimers[i]); duckTimers = []; }
@@ -179,7 +215,7 @@
         clearDucks();
         var now = Date.now();
         for (var i = 0; i < cues.length; i++) {
-          var lead = cues[i].at - now - 300;
+          var lead = cues[i].at - now - LEAD;
           if (lead < -200 || lead > 6 * 3600e3) continue;
           duckTimers.push(setTimeout(duckNow, Math.max(0, lead)));
         }
@@ -265,13 +301,14 @@
         clear();
         if (silent) { try { silent.stop(); } catch (e) {} try { silent.disconnect(); } catch (e) {} silent = null; }
         if (mediaEl) { try { mediaEl.pause(); } catch (e) {} }
-        if (duckEl) { try { duckEl.pause(); } catch (e) {} }
+        clearTimeout(speakTimer); clearTimeout(speakSafety);
+        if (duckEl) { try { duckEl.loop = false; duckEl.pause(); } catch (e) {} }
         try { if (navigator.mediaSession) navigator.mediaSession.playbackState = 'none'; } catch (e) {}
         if (ac && ac.state === 'running') { try { ac.suspend(); } catch (e) {} }
       }
 
       return {
-        ensure: ensure, keepAlive: keepAlive, release: release, clear: clear, schedule: schedule,
+        ensure: ensure, keepAlive: keepAlive, release: release, clear: clear, schedule: schedule, speak: speak,
         get ctx() { return ac; }
       };
     };

@@ -111,7 +111,7 @@ s+=`<circle cx="${eye[0]}" cy="${eye[1]}" r="1.8" fill="#111"/><line x1="${mc1[0
 }
 $('fig').innerHTML=(curPhase&&curPhase.side==='right')?'<g transform="translate(300 0) scale(-1 1)">'+s+'</g>':s}
 // ---- timer (background-reliable: wall-clock state + pre-scheduled audio via bgtimer.js) ----
-function say(t){try{speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(t));speechSynthesis.resume()}catch(e){}}
+function say(t){if(audio&&audio.speak){audio.speak(t);return}try{speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(t));speechSynthesis.resume()}catch(e){}}
 function buildPhases(v){var ph=[];for(var i=0;i<plan.length;i++){ph.push({name:exName(i),label:exName(i),side:side[i],sec:v.w,kind:'work',ex:plan[i],num:i});if(i<plan.length-1&&v.r>0)ph.push({name:'Rest',label:exName(i+1),side:side[i+1],sec:v.r,kind:'rest',ex:plan[i+1],num:i})}return ph}
 function requestWake(){try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(function(s){wl=s},function(){})}catch(e){}}
 function releaseWake(){try{wl&&wl.release&&wl.release()}catch(e){}wl=null}

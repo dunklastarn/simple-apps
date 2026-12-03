@@ -101,7 +101,7 @@ curItems=i===null?t.items:cloneItems(t.items);sel.clear();renderEditor();show('e
 function save(){if(!flatCount(curItems))return alert('Add at least one block');
 const t={name:$('tName').value.trim()||'Untitled',items:strip(curItems),reps:Math.max(1,parseInt($('reps').value)||1)};
 editIdx===null?timers.push(t):timers[editIdx]=t;persist();renderList();toList()}
-function say(txt){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.rate=1;speechSynthesis.speak(u);speechSynthesis.resume()}catch(e){}}
+function say(txt){if(audio&&audio.speak){audio.speak(txt,1);return}try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.rate=1;speechSynthesis.speak(u);speechSynthesis.resume()}catch(e){}}
 function buildPhases(t){t=migrate(t);var ph=[],cid=0,map=new Map();
 (function assign(a){for(const it of a){if(it.t==='g')assign(it.items);else map.set(it,cid++)}})(t.items);
 function exp(a,rep){for(const it of a){if(it.t==='g'){for(var k=0;k<it.reps;k++)exp(it.items,rep)}else ph.push({name:it.name,sec:it.sec,bi:map.get(it),rep:rep})}}

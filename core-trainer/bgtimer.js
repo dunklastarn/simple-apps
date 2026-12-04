@@ -179,7 +179,7 @@
       // Speak with the same gentle dip: lower first, talk, then let the music back up a
       // moment after the voice ends.
       var speakTimer = null, speakSafety = null;
-      function speak(text, rate) {
+      function speak(text, rate, onDone) {
         var synth = window.speechSynthesis;
         if (!synth) return;
         try { synth.cancel(); } catch (e) {}
@@ -188,9 +188,9 @@
           try {
             var u = new SpeechSynthesisUtterance(text);
             if (rate) u.rate = rate;
-            u.onend = u.onerror = function () { endDip(); };
+            u.onend = u.onerror = function () { endDip(); if (onDone) { var f = onDone; onDone = null; setTimeout(f, TAIL + 150); } };
             synth.speak(u); synth.resume();
-          } catch (e) { endDip(); }
+          } catch (e) { endDip(); if (onDone) { var f = onDone; onDone = null; f(); } }
         }
         if (holding()) { talk(); return; }
         try {
@@ -198,7 +198,7 @@
           if (duckEl) { duckEl.loop = true; duckEl.currentTime = 0; var pr = duckEl.play(); if (pr && pr.catch) pr.catch(function () {}); }
         } catch (e) {}
         speakTimer = setTimeout(talk, LEAD - 150);
-        speakSafety = setTimeout(endDip, 10000); // never hold the dip if the voice never reports back
+        speakSafety = setTimeout(function () { endDip(); if (onDone) { var f = onDone; onDone = null; f(); } }, 10000); // never hold the dip if the voice never reports back
       }
       function endDip() {
         clearTimeout(speakSafety);
@@ -295,20 +295,36 @@
           }
         }
       }
+      // End of workout: let the finish melody ring out, say the closing line with the
+      // usual gentle dip, then release everything so other audio comes fully back.
+      var finishTimer = null;
+      function finish(text, rate) {
+        clearDucks(); clearTimeout(finishTimer);
+        finishTimer = setTimeout(function () {
+          if (text && window.speechSynthesis) speak(text, rate, release);
+          else release();
+        }, 650);
+      }
+      // Stop and unload a media element so the browser gives up audio focus for it.
+      function unload(el) {
+        if (!el) return;
+        try { el.loop = false; el.pause(); } catch (e) {}
+        try { el.removeAttribute('src'); el.load(); } catch (e) {}
+      }
       // Release audio focus so other apps' audio recovers right away: stop the keep-alive
       // media element and silent loop, drop the media session, and suspend the context.
       function release() {
         clear();
         if (silent) { try { silent.stop(); } catch (e) {} try { silent.disconnect(); } catch (e) {} silent = null; }
-        if (mediaEl) { try { mediaEl.pause(); } catch (e) {} }
-        clearTimeout(speakTimer); clearTimeout(speakSafety);
-        if (duckEl) { try { duckEl.loop = false; duckEl.pause(); } catch (e) {} }
+        unload(mediaEl); mediaEl = null;
+        clearTimeout(speakTimer); clearTimeout(speakSafety); clearTimeout(finishTimer);
+        unload(duckEl); duckEl = null;
         try { if (navigator.mediaSession) navigator.mediaSession.playbackState = 'none'; } catch (e) {}
         if (ac && ac.state === 'running') { try { ac.suspend(); } catch (e) {} }
       }
 
       return {
-        ensure: ensure, keepAlive: keepAlive, release: release, clear: clear, schedule: schedule, speak: speak,
+        ensure: ensure, keepAlive: keepAlive, release: release, clear: clear, schedule: schedule, speak: speak, finish: finish,
         get ctx() { return ac; }
       };
     };

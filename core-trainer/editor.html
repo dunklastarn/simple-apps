@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Figure editor · Core Trainer</title>
+<meta name="theme-color" content="#000000">
+<meta name="robots" content="noindex">
+<link rel="icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#000;color:#fff;font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 40px)}
+.app{max-width:560px;margin:0 auto}
+a{color:#0a84ff;text-decoration:none}
+h1{font-size:26px;margin:6px 0 4px}
+.sub{color:#8e8e93;font-size:14px;line-height:1.4}
+.card{background:#1c1c1e;border-radius:14px;padding:12px;margin:10px 0}
+.row{display:flex;gap:8px;align-items:center}
+select,input[type=number]{background:#2c2c2e;color:#fff;border:0;border-radius:10px;padding:10px;font-size:16px;font-family:inherit}
+select{flex:1;min-width:0}
+button{background:#2c2c2e;color:#fff;border:0;border-radius:10px;padding:10px 14px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit}
+button.pri{background:#ff9f0a;color:#000;white-space:nowrap}
+button.on{background:#0a84ff}
+button:disabled{opacity:.35}
+#stage{width:100%;display:block;background:#3a3a3c;border-radius:12px;touch-action:none;user-select:none;-webkit-user-select:none}
+.handle{fill:rgba(255,159,10,.25);stroke:#ff9f0a;stroke-width:2;cursor:grab}
+.handle.drag{fill:rgba(255,159,10,.6)}
+.tabs{display:flex;gap:6px;margin-top:10px}
+.tabs button{flex:1;padding:9px 6px;font-size:14px}
+.sl{display:grid;grid-template-columns:86px 1fr 64px;gap:8px;align-items:center;margin:8px 0}
+.sl label{font-size:13px;color:#c7c7cc}
+.sl input[type=range]{width:100%;accent-color:#ff9f0a}
+.sl input[type=number]{padding:6px;font-size:15px;width:64px;text-align:center}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opts label{font-size:13px;color:#8e8e93;display:block;margin-bottom:4px}
+.opts select,.opts input{width:100%}
+.chk{display:flex;align-items:center;gap:8px;font-size:15px;margin-top:4px}
+.chk input{width:20px;height:20px;accent-color:#0a84ff}
+.scrub{display:flex;gap:8px;align-items:center;margin-top:8px}
+.scrub input{flex:1;accent-color:#0a84ff}
+.badge{display:inline-block;background:#ff9f0a;color:#000;border-radius:999px;font-size:12px;font-weight:700;padding:2px 8px;margin-left:6px}
+textarea{width:100%;height:160px;background:#2c2c2e;color:#fff;border:0;border-radius:10px;padding:10px;font:12px ui-monospace,Menlo,monospace}
+.toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#fff;color:#000;padding:10px 16px;border-radius:10px;font-weight:700;display:none;z-index:9}
+</style>
+</head>
+<body><div class="app">
+<a href="./">‹ Core Trainer</a>
+<h1>Figure editor</h1>
+<div class="sub">Fix any exercise drawing: pick the <b>Start</b>, <b>Middle</b> or <b>End</b> pose, then drag the orange dots (head, elbow, hand, knee, foot) or use the sliders. Changes save on this phone right away and show in the app. When you're happy, tap <b>Copy edits for Claude</b> and paste them in the chat so they're saved for good.</div>
+
+<div class="card">
+  <div class="row"><button id="prev" aria-label="Previous">‹</button><select id="pick"></select><button id="next" aria-label="Next">›</button></div>
+  <svg id="stage" viewBox="20 35 260 150" style="margin-top:10px"></svg>
+  <div class="scrub"><button id="play" class="on">❚❚ Pause</button><input id="scrub" type="range" min="0" max="1" step="0.01" value="0"></div>
+  <div class="tabs"><button data-t="a">Start</button><button data-t="m">Middle</button><button data-t="b">End</button></div>
+  <div id="sliders"></div>
+</div>
+
+<div class="card opts">
+  <div><label>Seconds per rep</label><input id="sec" type="number" step="0.1" min="0.2"></div>
+  <div><label>Limbs</label><select id="mode">
+    <option value="0">Both sides together</option>
+    <option value="1">Sides alternate</option>
+    <option value="2">Back leg stays still</option>
+    <option value="3">Arms and legs opposite</option></select></div>
+  <div><label>Keep fixed on screen</label><select id="anchor">
+    <option value="">Nothing (auto)</option><option value="ha">Hand</option><option value="el">Elbow</option>
+    <option value="ft">Foot</option><option value="kn">Knee</option><option value="hip">Hip</option></select></div>
+  <div><label>&nbsp;</label>
+    <label class="chk" style="color:#fff"><input type="checkbox" id="useMid"> Middle pose</label>
+    <label class="chk" style="color:#fff"><input type="checkbox" id="prone"> Face down</label></div>
+</div>
+
+<div class="row" style="flex-wrap:wrap">
+  <button id="reset">Reset this exercise</button>
+  <button class="pri" id="copy" style="flex:1">Copy edits for Claude <span id="nEd"></span></button>
+</div>
+<div class="card" id="outCard" style="display:none"><div class="sub" style="margin-bottom:6px">Copied. Paste this in the chat (or copy it from here):</div><textarea id="out" readonly></textarea></div>
+<div class="toast" id="toast"></div>
+</div>
+
+<script src="figure.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const JNT=[['sh','Torso / head',0,'hip'],['el','Upper arm',1,'sh'],['ha','Forearm',2,'el'],['kn','Thigh',3,'hip'],['ft','Shin',4,'kn']];
+let cur=0,tab='a',playing=true,t0=performance.now(),scrubP=0,dragging=null,dragCx=null;
+
+function ex(){return EX[cur]}
+function poseArr(e,t){return t==='a'?e[1]:t==='b'?e[2]:e[5]}
+function tabP(t){return t==='a'?0:t==='b'?1:.5}
+function hasMid(e){return !!e[5]}
+
+// ---- save / load edits (same storage the app reads) ----
+function edits(){return figEdits()}
+function saveCur(){
+  const e=ex(),d=EX_DEFAULT.find(x=>x[0]===e[0]),ed=edits();
+  const rec={a:e[1].map(r1),b:e[2].map(r1),sec:+e[3],mode:e[4]||0,mid:e[5]?e[5].map(r1):null,anchor:e[6]||null,prone:PRONE.has(e[0])};
+  const def={a:d[1],b:d[2],sec:d[3],mode:d[4]||0,mid:d[5]||null,anchor:d[6]||null,prone:PRONE_DEFAULT.has(d[0])};
+  if(JSON.stringify(rec)===JSON.stringify({a:def.a.map(r1),b:def.b.map(r1),sec:+def.sec,mode:def.mode,mid:def.mid?def.mid.map(r1):null,anchor:def.anchor,prone:def.prone}))delete ed[e[0]];else ed[e[0]]=rec;
+  try{localStorage.setItem('ct:poseEdits',JSON.stringify(ed))}catch(x){}
+  listNames();
+}
+function r1(v){return Math.round(v*10)/10}
+
+// ---- UI ----
+function listNames(){
+  const ed=edits(),sel=$('pick'),keep=cur;
+  sel.innerHTML=EX.map((e,i)=>`<option value="${i}">${ed[e[0]]?'✎ ':''}${e[0]}</option>`).join('');
+  sel.value=keep;
+  const n=Object.keys(ed).length;$('nEd').innerHTML=n?`<span class="badge">${n}</span>`:'';
+}
+function loadEx(i){
+  cur=(i+EX.length)%EX.length;$('pick').value=cur;
+  const e=ex();
+  $('sec').value=e[3];$('mode').value=e[4]||0;$('anchor').value=e[6]||'';
+  $('useMid').checked=hasMid(e);$('prone').checked=PRONE.has(e[0]);
+  if(tab==='m'&&!hasMid(e))tab='a';
+  paintTabs();buildSliders();
+}
+function paintTabs(){document.querySelectorAll('.tabs button').forEach(b=>{b.classList.toggle('on',b.dataset.t===tab&&!playing);b.disabled=b.dataset.t==='m'&&!hasMid(ex())})}
+function buildSliders(){
+  const P=poseArr(ex(),tab);
+  $('sliders').innerHTML=playing?'<div class="sub" style="margin-top:10px">Pick Start, Middle or End to edit that pose.</div>':JNT.map(([k,lab,i])=>`<div class="sl"><label>${lab}</label><input type="range" min="-200" max="380" step="1" data-i="${i}" value="${P[i]}"><input type="number" step="1" data-i="${i}" value="${r1(P[i])}"></div>`).join('');
+  $('sliders').querySelectorAll('input').forEach(inp=>inp.addEventListener('input',()=>{
+    const i=+inp.dataset.i,v=+inp.value;if(isNaN(v))return;poseArr(ex(),tab)[i]=v;
+    $('sliders').querySelectorAll(`[data-i="${i}"]`).forEach(o=>{if(o!==inp)o.value=o.type==='number'?r1(v):v});
+    saveCur();draw();
+  }));
+}
+function setPlaying(on){playing=on;$('play').textContent=on?'❚❚ Pause':'▶ Play';$('play').classList.toggle('on',on);if(on)t0=performance.now();paintTabs();buildSliders()}
+
+// ---- drawing ----
+function curP(){if(!playing)return tabP(tab);const e=ex();return (1-Math.cos(2*Math.PI*((performance.now()-t0)/1000)/e[3]))/2}
+function draw(){
+  const e=ex(),p=curP(),cx=dragCx!=null?dragCx:ext(e);
+  let s=figSVG(e,p,cx,false);
+  if(!playing){const J=figJoints(e,p,cx).N;
+    s+=JNT.map(([k])=>{const q=k==='sh'?J.hd:J[k];return `<circle class="handle${dragging===k?' drag':''}" data-k="${k}" cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="7.5"/>`}).join('')}
+  $('stage').innerHTML=s;$('scrub').value=p.toFixed(2);
+}
+function loop(){if(playing||dragging)draw();requestAnimationFrame(loop)}
+
+// ---- dragging joints ----
+function svgPt(ev){const sv=$('stage'),pt=sv.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;return pt.matrixTransform(sv.getScreenCTM().inverse())}
+$('stage').addEventListener('pointerdown',ev=>{
+  const h=ev.target.closest('.handle');if(!h||playing)return;
+  dragging=h.dataset.k;dragCx=ext(ex());$('stage').setPointerCapture(ev.pointerId);ev.preventDefault();
+});
+$('stage').addEventListener('pointermove',ev=>{
+  if(!dragging)return;
+  const e=ex(),P=poseArr(e,tab),J=JNT.find(j=>j[0]===dragging),i=J[2],parent=J[3];
+  const pts=figJoints(e,tabP(tab),dragCx).N,o=pts[parent],m=svgPt(ev);
+  let a=Math.atan2(m.y-o[1],m.x-o[0])*180/Math.PI;
+  while(a-P[i]>180)a-=360;while(a-P[i]<-180)a+=360; // stay continuous with the old angle
+  P[i]=Math.round(a);draw();
+});
+function endDrag(){if(!dragging)return;dragging=null;dragCx=null;saveCur();buildSliders();draw()}
+$('stage').addEventListener('pointerup',endDrag);$('stage').addEventListener('pointercancel',endDrag);
+
+// ---- controls ----
+$('pick').onchange=()=>loadEx(+$('pick').value);
+$('prev').onclick=()=>loadEx(cur-1);$('next').onclick=()=>loadEx(cur+1);
+$('play').onclick=()=>setPlaying(!playing);
+$('scrub').oninput=()=>{if(playing)setPlaying(false);const p=+$('scrub').value;tab=p<.25?'a':p>.75?'b':(hasMid(ex())?'m':(p<.5?'a':'b'));paintTabs();buildSliders();draw()};
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;setPlaying(false);draw()});
+$('sec').onchange=()=>{const v=+$('sec').value;if(v>0){ex()[3]=v;saveCur()}};
+$('mode').onchange=()=>{ex()[4]=+$('mode').value;saveCur();draw()};
+$('anchor').onchange=()=>{const e=ex(),v=$('anchor').value;if(v){if(e.length<6)e[5]=e[5]||null;e[6]=v}else e[6]=null;saveCur();draw()};
+$('useMid').onchange=()=>{const e=ex();if($('useMid').checked){e[5]=e[1].map((a,i)=>(a+e[2][i])/2)}else{e[5]=null;if(tab==='m')tab='a'}saveCur();paintTabs();buildSliders();draw()};
+$('prone').onchange=()=>{const e=ex();if($('prone').checked)PRONE.add(e[0]);else PRONE.delete(e[0]);saveCur();draw()};
+$('reset').onclick=()=>{
+  const e=ex(),d=EX_DEFAULT.find(x=>x[0]===e[0]);if(!d)return;
+  for(let i=0;i<d.length;i++)e[i]=Array.isArray(d[i])?d[i].slice():d[i];e.length=d.length;
+  if(PRONE_DEFAULT.has(e[0]))PRONE.add(e[0]);else PRONE.delete(e[0]);
+  const ed=edits();delete ed[e[0]];localStorage.setItem('ct:poseEdits',JSON.stringify(ed));
+  listNames();loadEx(cur);toast('Reset to the original');
+};
+$('copy').onclick=()=>{
+  const ed=edits();if(!Object.keys(ed).length){toast('No edits yet');return}
+  const txt='Core Trainer figure edits:\n{\n'+Object.keys(ed).map(k=>' '+JSON.stringify(k)+': '+JSON.stringify(ed[k])).join(',\n')+'\n}';
+  $('out').value=txt;$('outCard').style.display='';
+  const done=()=>toast('Copied: paste it in the chat');
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(done,()=>{$('out').select();toast('Select and copy the text below')});
+  else{$('out').select();try{document.execCommand('copy');done()}catch(x){}}
+};
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',1800)}
+
+const q=new URLSearchParams(location.search).get('ex');
+listNames();loadEx(Math.max(0,q?EX.findIndex(e=>e[0]===q):0));setPlaying(true);loop();
+</script>
+</body>
+</html>

@@ -92,3 +92,12 @@ down and up instead of jumping. The rest of the time music plays at full volume.
 If beeps ever stop with the screen locked, turn on **Screen-off mode** in the app: it also
 loops a silent media track that Android won't pause, but Android then lowers other audio
 for the whole workout.
+
+### Core Trainer figure editor (`core-trainer/editor.html`)
+
+Opened from "✎ Fix exercise drawings" on the Core Trainer screen. Pick an exercise and its
+Start / Middle / End pose, then drag the joints or use the angle sliders; you can also change
+seconds per rep, how the limbs move, which joint stays fixed and face-down. Edits are saved on
+the device and used by the app right away. "Copy edits for Claude" copies them as JSON so
+they can be folded into `core-trainer/figure.js` (shared by the app and the editor) for good.
+

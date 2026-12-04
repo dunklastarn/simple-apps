@@ -3,8 +3,8 @@
  * in the background, and offline still works. A new version is applied only when
  * the user taps Refresh (update.js posts 'skipWaiting').
  */
-var CACHE = 'core-trainer-v9';
-var FILES = ['./', './index.html', './bgtimer.js', './update.js', './manifest.json',
+var CACHE = 'core-trainer-v10';
+var FILES = ['./', './index.html', './editor.html', './figure.js', './bgtimer.js', './update.js', './manifest.json',
              './icon-192.png', './icon-512.png', './icon-maskable.png'];
 
 self.addEventListener('install', function (e) {

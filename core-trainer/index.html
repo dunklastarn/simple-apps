@@ -76,12 +76,12 @@ $('plan').innerHTML=plan.map((e,i)=>`<div class="ex"><span>${i+1}</span><span>${
 function drawFig(e,p,cx){$('fig').innerHTML=figSVG(e,p,cx,curPhase&&curPhase.side==='right')}
 // ---- timer (background-reliable: wall-clock state + pre-scheduled audio via bgtimer.js) ----
 function say(t){if(audio&&audio.speak){audio.speak(t);return}try{speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(t));speechSynthesis.resume()}catch(e){}}
-function buildPhases(v){var ph=[];for(var i=0;i<plan.length;i++){ph.push({name:exName(i),label:exName(i),side:side[i],sec:v.w,kind:'work',ex:plan[i],num:i});if(i<plan.length-1&&v.r>0)ph.push({name:'Rest',label:exName(i+1),side:side[i+1],sec:v.r,kind:'rest',ex:plan[i+1],num:i})}return ph}
+function buildPhases(v){var ph=[];if(plan.length)ph.push({name:'Get ready',label:exName(0),side:side[0],sec:5,kind:'prep',ex:plan[0],num:-1});for(var i=0;i<plan.length;i++){ph.push({name:exName(i),label:exName(i),side:side[i],sec:v.w,kind:'work',ex:plan[i],num:i});if(i<plan.length-1&&v.r>0)ph.push({name:'Rest',label:exName(i+1),side:side[i+1],sec:v.r,kind:'rest',ex:plan[i+1],num:i})}return ph}
 function requestWake(){try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(function(s){wl=s},function(){})}catch(e){}}
 function releaseWake(){try{wl&&wl.release&&wl.release()}catch(e){}wl=null}
 function startDisplay(){stopDisplay();dispIv=setInterval(render,120)}
 function stopDisplay(){if(dispIv)clearInterval(dispIv);dispIv=null}
-function anim(){if(timer&&!timer.done&&curPhase){const e=EX[curPhase.ex];if(!timer.paused&&curPhase.kind!=='rest')animAt+=1/60;const p=(1-Math.cos(2*Math.PI*animAt/e[3]))/2;drawFig(e,curPhase.kind==='rest'?0:p,curCx)}raf=requestAnimationFrame(anim)}
+function anim(){if(timer&&!timer.done&&curPhase){const e=EX[curPhase.ex];if(!timer.paused&&curPhase.kind==='work')animAt+=1/60;const p=(1-Math.cos(2*Math.PI*animAt/e[3]))/2;drawFig(e,curPhase.kind!=='work'?0:p,curCx)}raf=requestAnimationFrame(anim)}
 function show(r){$('setup').classList.toggle('hidden',r);$('run').classList.toggle('hidden',!r)}
 function start(){const v=vals();if(!plan.length)gen();
   audio=audio||BGTimer.createAudio({title:'Core Trainer',holdFocus:()=>localStorage.getItem('ct:holdFocus')==='1'});audio.ensure();audio.keepAlive();
@@ -95,14 +95,14 @@ function render(){
   if(s.done)return finishUI();
   const ph=s.phase,bar=$('bar');curPhase=ph;
   if(s.index!==lastIdx){lastIdx=s.index;curCx=ext(EX[ph.ex]);animAt=0;
-    say((ph.kind==='rest'?'Rest. Next, ':'')+(ph.label||EX[ph.ex][0]).replace(/ \((left|right)\)$/,', $1 side'));
+    say((ph.kind==='rest'?'Rest. Next, ':ph.kind==='prep'?'Get ready: ':'')+(ph.label||EX[ph.ex][0]).replace(/ \((left|right)\)$/,', $1 side'));
     bar.style.transition='none';bar.style.height='100%';bar.offsetHeight;bar.style.transition='';
-    bar.style.background=ph.kind==='rest'?REST:COL[ph.num%COL.length]}
-  $('rLabel').textContent=ph.kind==='rest'?'Rest · up next':'Exercise '+(ph.num+1)+' of '+plan.length;
+    bar.style.background=ph.kind!=='work'?REST:COL[ph.num%COL.length]}
+  $('rLabel').textContent=ph.kind==='prep'?'Get ready · get into position':ph.kind==='rest'?'Rest · up next':'Exercise '+(ph.num+1)+' of '+plan.length;
   $('rName').textContent=ph.label||EX[ph.ex][0];
   $('rTime').textContent=fmt(Math.max(0,s.left));
   const remain=plan.length-ph.num-1;
-  $('rInfo').textContent=ph.kind==='rest'?'':(remain?remain+' to go':'Last one!');
+  $('rInfo').textContent=ph.kind!=='work'?'':(remain?remain+' to go':'Last one!');
   $('rNext').textContent=(ph.kind==='work'&&remain)?'Next: '+exName(ph.num+1):'';
   bar.style.height=Math.max(0,s.frac*100)+'%'}
 function finishUI(){stopDisplay();

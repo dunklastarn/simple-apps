@@ -3,7 +3,7 @@
  * in the background, and offline still works. A new version is applied only when
  * the user taps Refresh (update.js posts 'skipWaiting').
  */
-var CACHE = 'core-trainer-v11';
+var CACHE = 'core-trainer-v12';
 var FILES = ['./', './index.html', './editor.html', './figure.js', './bgtimer.js', './update.js', './manifest.json',
              './icon-192.png', './icon-512.png', './icon-maskable.png'];
 

@@ -12,7 +12,8 @@
  *  2. Every beep for the whole remaining workout is scheduled up front on the Web
  *     Audio timeline (createAudio below). The audio thread renders those cues even
  *     while the main thread is frozen, so they fire at the right moments with the
- *     screen off. A near-silent Web Audio loop keeps the context from suspending.
+ *     screen off. A very quiet 25 Hz Web Audio hum keeps the page counted as playing
+ *     sound, so Chrome keeps it running (voice + dips) with the screen off.
  *     Web Audio mixes with other apps' audio; a short silent clip started just before
  *     each beep makes Android dip other audio for that moment only.
  *     Optional "screen-off mode" (palette.holdFocus) also loops a silent <audio>
@@ -128,6 +129,7 @@
       palette = palette || {};
       var AC = window.AudioContext || window.webkitAudioContext;
       var ac = null, silent = null, scheduled = [], mediaEl = null, silentUrl = null;
+      var humGain = null, HUM_HIDDEN = 0.004, HUM_VISIBLE = 0.0006, lastCues = null;
       var duckEl = null, duckUrl = null, duckTimers = [];
 
       function ensure() {
@@ -215,7 +217,9 @@
         clearDucks();
         var now = Date.now();
         for (var i = 0; i < cues.length; i++) {
-          var lead = cues[i].at - now - LEAD;
+          // with the screen off the browser only wakes timers about once a second, so
+          // start the dip earlier to be sure it is down before the beep
+          var lead = cues[i].at - now - (document.hidden ? 1300 : LEAD);
           if (lead < -200 || lead > 6 * 3600e3) continue;
           duckTimers.push(setTimeout(duckNow, Math.max(0, lead)));
         }
@@ -232,10 +236,14 @@
         ensure();
         if (ac && !silent) {
           try {
-            var buf = ac.createBuffer(1, Math.max(1, Math.round(ac.sampleRate * 0.5)), ac.sampleRate);
-            silent = ac.createBufferSource(); silent.buffer = buf; silent.loop = true;
-            var g = ac.createGain(); g.gain.value = 0.0001;
-            silent.connect(g).connect(ac.destination); silent.start();
+            // A very quiet 25 Hz hum (below what phone speakers can reproduce). Chrome only
+            // keeps a page running with the screen off while it is actually making sound;
+            // pure silence counts as "not playing", so the page got frozen and the voice
+            // and music dips stopped. Web Audio doesn't take audio focus, so music keeps
+            // playing at full volume. Louder only while the screen is off.
+            silent = ac.createOscillator(); silent.type = 'sine'; silent.frequency.value = 25;
+            humGain = ac.createGain(); humGain.gain.value = document.hidden ? HUM_HIDDEN : HUM_VISIBLE;
+            silent.connect(humGain).connect(ac.destination); silent.start();
           } catch (e) { silent = null; }
         }
         if (!holding()) { // no media element: drop any focus we were holding
@@ -282,6 +290,7 @@
       function schedule(cues) {
         ensure(); if (!ac) return;
         clear();
+        lastCues = cues;
         planDucks(cues);
         var now = Date.now(), base = ac.currentTime;
         for (var i = 0; i < cues.length; i++) {
@@ -295,6 +304,12 @@
           }
         }
       }
+      // Screen on/off: raise the keep-alive hum while hidden, and re-plan the dips with
+      // the right lead time for the new timer precision.
+      document.addEventListener('visibilitychange', function () {
+        if (humGain && ac) { try { humGain.gain.setTargetAtTime(document.hidden ? HUM_HIDDEN : HUM_VISIBLE, ac.currentTime, 0.05); } catch (e) {} }
+        if (lastCues && silent) planDucks(lastCues);
+      });
       // End of workout: let the finish melody ring out, say the closing line with the
       // usual gentle dip, then release everything so other audio comes fully back.
       var finishTimer = null;
@@ -315,7 +330,8 @@
       // media element and silent loop, drop the media session, and suspend the context.
       function release() {
         clear();
-        if (silent) { try { silent.stop(); } catch (e) {} try { silent.disconnect(); } catch (e) {} silent = null; }
+        if (silent) { try { silent.stop(); } catch (e) {} try { silent.disconnect(); } catch (e) {} silent = null; humGain = null; }
+        lastCues = null;
         unload(mediaEl); mediaEl = null;
         clearTimeout(speakTimer); clearTimeout(speakSafety); clearTimeout(finishTimer);
         unload(duckEl); duckEl = null;

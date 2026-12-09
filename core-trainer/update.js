@@ -46,6 +46,8 @@
   // The new worker took control (only after the user tapped Refresh): reload once.
   var reloaded = false;
   navigator.serviceWorker.addEventListener('controllerchange', function () {
-    if (reloaded) return; reloaded = true; location.reload();
+    if (reloaded) return;
+    if (typeof window.appBusy === 'function' && window.appBusy()) return; // never interrupt a running workout
+    reloaded = true; location.reload();
   });
 })();

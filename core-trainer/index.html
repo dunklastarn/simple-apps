@@ -27,7 +27,7 @@ button{border:none;border-radius:10px;padding:13px 16px;font-size:16px;font-weig
 <div class="card grid"><div><label>Minutes</label><input id="mins" type="number" min="1" value="15"></div>
 <div><label>Work (s)</label><input id="work" type="number" min="5" value="50"></div>
 <div><label>Rest (s)</label><input id="rest" type="number" min="0" value="10"></div></div>
-<div class="card"><label style="display:flex;align-items:center;gap:12px;margin:0;color:inherit;font-size:16px"><span style="flex:1"><b>Screen-off mode</b><span class="sub" style="display:block;margin-top:3px;font-size:13px">Only if beeps stop with the screen locked. Keeps the timer going in your pocket, but other audio plays quieter during the workout.</span></span><input type="checkbox" id="holdFocus" style="width:22px;height:22px;accent-color:#0a84ff"></label></div>
+<div class="card"><label style="display:flex;align-items:center;gap:12px;margin:0;color:inherit;font-size:16px"><span style="flex:1"><b>Screen-off mode</b><span class="sub" style="display:block;margin-top:3px;font-size:13px">Only if beeps stop with the screen locked. Keeps the timer going in your pocket, but other audio plays quieter during the workout.</span></span><input type="checkbox" id="holdFocus" style="width:22px;height:22px;accent-color:#0a84ff"></label></div><div style="text-align:center;color:#636366;font-size:12px;margin:10px 0 0">Version 13 · Dec 8</div>
 <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b>Your workout</b><span class="sub" id="sum"></span></div><div id="plan"></div></div>
 <button class="full" onclick="gen()">↻ Shuffle exercises</button>
 <button class="pri full" onclick="start()">Start</button>
@@ -125,5 +125,6 @@ document.addEventListener('visibilitychange',function(){
   requestWake();if(audio){audio.ensure();audio.keepAlive();if(!timer.paused)audio.schedule(timer.cues(Date.now()))}render()});
 gen();
 </script>
+<script>window.appBusy=function(){try{return !!(timer&&!timer.done)}catch(e){return false}};</script>
 <script src="update.js"></script>
 </body></html>

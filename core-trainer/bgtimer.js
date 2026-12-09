@@ -246,11 +246,23 @@
             silent.connect(humGain).connect(ac.destination); silent.start();
           } catch (e) { silent = null; }
         }
-        if (!holding()) { // no media element: drop any focus we were holding
-          if (mediaEl) { try { mediaEl.pause(); } catch (e) {} }
+        if (!holding()) {
+          // A MUTED looping media element: muted players don't take audio focus (music
+          // isn't lowered), but an active player is one more reason for the phone to
+          // keep the page running with the screen off.
+          try {
+            if (!mediaEl) {
+              var su = silentWav(); if (!su) throw 0;
+              mediaEl = new Audio(su); mediaEl.loop = true;
+              try { mediaEl.setAttribute('playsinline', ''); } catch (e) {}
+            }
+            mediaEl.muted = true;
+            if (mediaEl.paused) { var pm = mediaEl.play(); if (pm && pm.catch) pm.catch(function () {}); }
+          } catch (e) {}
           try { if (navigator.mediaSession) navigator.mediaSession.playbackState = 'none'; } catch (e) {}
           return;
         }
+        if (mediaEl) mediaEl.muted = false;
         try {
           if (!mediaEl) {
             var url = silentWav();

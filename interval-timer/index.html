@@ -39,7 +39,7 @@ button.lk{background:transparent;color:#0a84ff;padding:8px;font-size:14px}
 
 <div id="list"><h1>Interval Timer</h1><div id="timers"></div>
 <button class="pri full" onclick="edit(null)">+ New timer</button>
-<div class="card" style="margin-top:14px"><label style="display:flex;align-items:center;gap:12px;margin:0;color:inherit;font-size:16px"><span style="flex:1"><b>Screen-off mode</b><span class="sub" style="display:block;margin-top:3px;font-size:13px">Only if beeps stop with the screen locked. Keeps the timer going in your pocket, but other audio plays quieter while it runs.</span></span><input type="checkbox" id="holdFocus" class="cb" style="width:22px;height:22px"></label></div></div>
+<div class="card" style="margin-top:14px"><label style="display:flex;align-items:center;gap:12px;margin:0;color:inherit;font-size:16px"><span style="flex:1"><b>Screen-off mode</b><span class="sub" style="display:block;margin-top:3px;font-size:13px">Only if beeps stop with the screen locked. Keeps the timer going in your pocket, but other audio plays quieter while it runs.</span></span><input type="checkbox" id="holdFocus" class="cb" style="width:22px;height:22px"></label></div><div style="text-align:center;color:#636366;font-size:12px;margin:10px 0 0">Version 13 · Dec 8</div></div>
 
 <div id="editor" class="hidden"><h1 id="edTitle">New timer</h1>
 <label>Timer name</label><input id="tName" placeholder="e.g. Tabata">
@@ -161,5 +161,6 @@ h.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!h.cont
 })();
 renderList();
 </script>
+<script>window.appBusy=function(){try{return !!(timer&&!timer.done)}catch(e){return false}};</script>
 <script src="update.js"></script>
 </body></html>

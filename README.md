@@ -101,3 +101,14 @@ seconds per rep, how the limbs move, which joint stays fixed and face-down. Edit
 the device and used by the app right away. "Copy edits for Claude" copies them as JSON so
 they can be folded into `core-trainer/figure.js` (shared by the app and the editor) for good.
 
+
+## Offline
+
+Every app, the launcher included, works fully offline once it has been opened online one time.
+
+- **How it works:** each folder's `sw.js` downloads everything the app needs when a version installs, and from then on serves the saved copy first.
+  - Le apps also saves all 241 flags up front, in their own cache that survives app updates.
+  - The launcher's `sw.js` only handles the launcher's own files.
+- **Keeping the saved copy:** `update.js` is identical in every folder. It asks the browser to keep the saved data permanently.
+- **Updates:** `update.js` also checks for a new version whenever an app is opened. A new version downloads in the background and reloads itself in. During a workout it shows a toast instead of reloading.
+- **Releasing a change:** bump `CACHE` in that folder's `sw.js`.

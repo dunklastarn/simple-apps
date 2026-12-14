@@ -1,16 +1,23 @@
 /*
- * update.js — in-place updates for the installed app, so you never reinstall.
+ * update.js — offline install + in-place updates (shared by every app; keep copies identical).
  *
- * Registers the service worker and, when a new version has been downloaded,
- * shows a small "New version — Refresh" toast. It never reloads on its own
- * (which could interrupt a running timer); the page reloads only after you tap
- * Refresh, which tells the waiting worker to take over.
+ * - Registers the app's service worker, which saves everything the app needs so it
+ *   works with no signal at all.
+ * - Asks the browser to keep that saved data permanently (not cleared to free space).
+ * - Checks for a new version every time the app is opened or brought back. A new
+ *   version downloads in the background and takes over; the page reloads once to
+ *   show it, but never in the middle of a workout (window.appBusy) — then a small
+ *   "Updated — Reload" toast is shown instead.
  */
 (function () {
   if (!('serviceWorker' in navigator) || location.protocol.indexOf('http') !== 0) return;
 
-  function toast(worker) {
-    if (document.getElementById('update-toast')) return;
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+
+  function busy() { try { return typeof window.appBusy === 'function' && window.appBusy(); } catch (e) { return false; } }
+
+  function toast() {
+    if (document.getElementById('update-toast') || !document.body) return;
     var t = document.createElement('div');
     t.id = 'update-toast';
     t.style.cssText = 'position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);' +
@@ -18,34 +25,30 @@
       'background:#1c1c1e;color:#fff;padding:10px 12px 10px 18px;border-radius:16px;' +
       'font:500 15px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;' +
       'box-shadow:0 10px 36px rgba(0,0,0,.4);max-width:calc(100vw - 32px)';
-    var span = document.createElement('span'); span.textContent = 'New version available';
-    var btn = document.createElement('button'); btn.textContent = 'Refresh';
+    var span = document.createElement('span'); span.textContent = 'Updated';
+    var btn = document.createElement('button'); btn.textContent = 'Reload';
     btn.style.cssText = 'border:0;border-radius:11px;padding:9px 16px;font:inherit;font-weight:700;' +
       'background:#0a84ff;color:#fff;cursor:pointer';
-    btn.onclick = function () {
-      btn.disabled = true; btn.textContent = 'Updating…';
-      if (worker) worker.postMessage('skipWaiting'); else location.reload();
-    };
+    btn.onclick = function () { location.reload(); };
     t.appendChild(span); t.appendChild(btn);
     document.body.appendChild(t);
   }
 
-  navigator.serviceWorker.register('sw.js').then(function (reg) {
-    // A worker already waiting from a previous visit.
-    if (reg.waiting && navigator.serviceWorker.controller) toast(reg.waiting);
-    reg.addEventListener('updatefound', function () {
-      var nw = reg.installing;
-      if (!nw) return;
-      nw.addEventListener('statechange', function () {
-        // "installed" + an existing controller means this is an update, not a first install.
-        if (nw.state === 'installed' && navigator.serviceWorker.controller) toast(nw);
-      });
+  var hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (reg) {
+    if (reg.waiting) reg.waiting.postMessage('skipWaiting'); // an update left over from last time
+    // check again whenever the app comes back to the screen
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') { try { reg.update(); } catch (e) {} }
     });
   }).catch(function () {});
 
-  // The new worker took control (only after the user tapped Refresh): reload once.
+  // A new version took over: reload once to show it (not on the very first install,
+  // and not in the middle of a workout).
   var reloaded = false;
   navigator.serviceWorker.addEventListener('controllerchange', function () {
-    if (reloaded) return; reloaded = true; location.reload();
+    if (reloaded || !hadController) { hadController = true; return; }
+    if (busy()) { toast(); return; }
+    reloaded = true; location.reload();
   });
 })();

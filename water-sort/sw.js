@@ -1,33 +1,46 @@
 /*
- * Stale-while-revalidate service worker: serves instantly from cache, refreshes
- * in the background, and offline still works. A new version is applied only when
- * the user taps Refresh (update.js posts 'skipWaiting').
+ * Service worker for Water Sort: offline-first.
+ *
+ * Every file the app needs is downloaded when a version is installed, and pages are
+ * always served from that saved copy, so the app opens instantly and works with no
+ * signal at all. Updates: the phone re-checks this file each time the app is opened;
+ * when CACHE changes, the new version downloads in full in the background and takes
+ * over (update.js reloads once, never in the middle of a workout).
+ * Bump CACHE on every deploy.
  */
-var CACHE = 'water-sort-v8';
+var CACHE = 'water-sort-v9';
+var PREFIX = 'water-sort-';
 var FILES = ['./', './index.html', './update.js', './manifest.webmanifest',
              './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }));
+  e.waitUntil(caches.open(CACHE).then(function (c) {
+    // cache: 'reload' skips the browser's HTTP cache so a new version never stores stale files
+    return c.addAll(FILES.map(function (f) { return new Request(f, { cache: 'reload' }); }));
+  }).then(function () { return self.skipWaiting(); }));
 });
-self.addEventListener('message', function (e) {
-  if (e.data === 'skipWaiting') self.skipWaiting();
-});
+self.addEventListener('message', function (e) { if (e.data === 'skipWaiting') self.skipWaiting(); });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
-    return Promise.all(keys.map(function (k) { return k === CACHE ? null : caches.delete(k); }));
+    return Promise.all(keys.map(function (k) {
+      return (k.indexOf(PREFIX) === 0 && k !== CACHE) ? caches.delete(k) : null;
+    }));
   }).then(function () { return self.clients.claim(); }));
 });
 self.addEventListener('fetch', function (e) {
-  if (e.request.method !== 'GET') return;
-  if (new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(caches.open(CACHE).then(function (cache) {
-    return cache.match(e.request, { ignoreSearch: true }).then(function (cached) {
-      var network = fetch(e.request).then(function (res) {
-        if (res && res.ok && res.type === 'basic') cache.put(e.request, res.clone());
-        return res;
-      }).catch(function () { return null; });
-      return cached || network.then(function (r) { return r || fetch(e.request); });
+  var req = e.request;
+  if (req.method !== 'GET') return;
+  var url = new URL(req.url);
+  if (url.origin !== location.origin) return;
+  e.respondWith(caches.match(req, { ignoreSearch: true }).then(function (hit) {
+    if (hit) return hit;
+    return fetch(req).then(function (res) {
+      if (res && res.ok && res.type === 'basic') { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(req, copy); }); }
+      return res;
+    }).catch(function () {
+      // offline and not saved: for a page, fall back to the app's start page
+      if (req.mode === 'navigate') return caches.match('./', { ignoreSearch: true });
+      return Response.error();
     });
   }));
 });
